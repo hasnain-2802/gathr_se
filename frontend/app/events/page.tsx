@@ -27,11 +27,11 @@ const RANGES = [
 
 // The events table has no image column, so cards get a gradient picked from the category
 const GRADIENTS = [
-  'linear-gradient(135deg, #2b3a8f 0%, #5b3fa0 50%, #1a0b3b 100%)',
-  'linear-gradient(135deg, #8a3b1f 0%, #5a2a3a 50%, #1a0b3b 100%)',
-  'linear-gradient(135deg, #7a1f6b 0%, #3a1a7a 50%, #1a0b3b 100%)',
-  'linear-gradient(135deg, #1f5f7a 0%, #2a3a8f 50%, #1a0b3b 100%)',
-  'linear-gradient(135deg, #5a5a7a 0%, #3a2a6a 50%, #1a0b3b 100%)',
+  'linear-gradient(135deg, #6b2f22 0%, #3a2216 50%, #1a1511 100%)',
+  'linear-gradient(135deg, #7a5a22 0%, #3a2c16 50%, #1a1511 100%)',
+  'linear-gradient(135deg, #3d5675 0%, #232c3a 50%, #1a1511 100%)',
+  'linear-gradient(135deg, #3f5a26 0%, #26301a 50%, #1a1511 100%)',
+  'linear-gradient(135deg, #6b5c47 0%, #3a3126 50%, #1a1511 100%)',
 ];
 
 const gradientFor = (category: string) => {
@@ -136,8 +136,8 @@ export default function ExploreEventsPage() {
       fontSize: 15,
       textDecoration: 'none',
       color: 'white',
-      background: active ? '#c026d3' : 'transparent',
-      boxShadow: active ? '0 0 24px rgba(192, 38, 211, 0.45)' : 'none',
+      background: active ? 'var(--color-brand)' : 'transparent',
+      boxShadow: active ? '0 0 24px rgba(212, 84, 59, 0.45)' : 'none',
       opacity: active || href ? 1 : 0.6,
       marginBottom: 6,
     };
@@ -156,20 +156,20 @@ export default function ExploreEventsPage() {
     padding: '6px 14px',
     borderRadius: 999,
     border: 'none',
-    background: '#4c1d95',
+    background: 'var(--color-panel-2)',
     color: 'white',
     fontSize: 13,
     cursor: 'pointer',
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#0f0722', color: 'white' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--color-canvas)', color: 'white' }}>
       {/* Sidebar */}
       <aside
         style={{
           width: 240,
           flexShrink: 0,
-          background: '#0b0519',
+          background: 'var(--color-ink)',
           padding: '24px 16px',
           display: 'flex',
           flexDirection: 'column',
@@ -181,7 +181,7 @@ export default function ExploreEventsPage() {
               width: 36,
               height: 36,
               borderRadius: 10,
-              background: '#c026d3',
+              background: 'var(--color-brand)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -194,7 +194,7 @@ export default function ExploreEventsPage() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 28, paddingLeft: 8 }}>
-          <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#5eead4' }} />
+          <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'var(--color-sky)' }} />
           <div style={{ fontSize: 13, lineHeight: 1.4 }}>
             <div>[Your Name]</div>
             <div style={{ opacity: 0.7 }}>Attendee</div>
@@ -242,8 +242,8 @@ export default function ExploreEventsPage() {
               width: 280,
               padding: '14px 20px',
               borderRadius: 16,
-              border: '1px solid #2a1859',
-              background: '#170b35',
+              border: '1px solid var(--color-line)',
+              background: 'var(--color-panel)',
               color: 'white',
               outline: 'none',
             }}
@@ -252,7 +252,7 @@ export default function ExploreEventsPage() {
 
         <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
           <span style={{ fontSize: 14 }}>Date:</span>
-          <div style={{ display: 'flex', background: '#2a1359', borderRadius: 999, padding: 4 }}>
+          <div style={{ display: 'flex', background: 'var(--color-panel-2)', borderRadius: 999, padding: 4 }}>
             {RANGES.map((r) => (
               <button
                 key={r.key}
@@ -265,7 +265,7 @@ export default function ExploreEventsPage() {
                   cursor: 'pointer',
                   color: 'white',
                   fontSize: 14,
-                  background: range === r.key ? '#c026d3' : 'transparent',
+                  background: range === r.key ? 'var(--color-brand)' : 'transparent',
                 }}
               >
                 {r.label}
@@ -300,7 +300,7 @@ export default function ExploreEventsPage() {
           </p>
         )}
         {loading && <p style={{ opacity: 0.8 }}>Loading events…</p>}
-        {error && <p style={{ color: '#ff8a8a' }}>{error}</p>}
+        {error && <p style={{ color: 'var(--color-danger)' }}>{error}</p>}
         {!loading && !error && visible.length === 0 && <p style={{ opacity: 0.8 }}>No upcoming events found.</p>}
 
         <div
@@ -330,7 +330,7 @@ export default function ExploreEventsPage() {
                 style={{
                   position: 'absolute',
                   inset: 0,
-                  background: 'linear-gradient(to top, rgba(15,7,34,0.85) 10%, rgba(15,7,34,0) 70%)',
+                  background: 'linear-gradient(to top, rgba(26,21,17,0.85) 10%, rgba(26,21,17,0) 70%)',
                 }}
               />
               <span
@@ -339,8 +339,8 @@ export default function ExploreEventsPage() {
                   top: 16,
                   left: 16,
                   fontSize: 12,
-                  background: '#ede9fe',
-                  color: '#1a0b3b',
+                  background: 'var(--color-cream)',
+                  color: 'var(--color-panel)',
                   padding: '4px 12px',
                   borderRadius: 999,
                   fontWeight: 500,
@@ -364,7 +364,7 @@ export default function ExploreEventsPage() {
                     padding: '12px 0',
                     borderRadius: 999,
                     border: 'none',
-                    background: 'rgba(30, 14, 70, 0.9)',
+                    background: 'rgba(42, 34, 23, 0.9)',
                     color: 'white',
                     fontSize: 14,
                     fontWeight: 600,

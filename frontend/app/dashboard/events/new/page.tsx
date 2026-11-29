@@ -7,7 +7,7 @@ import { API, getToken } from '@/lib/api';
 const CATEGORIES = ['music', 'sports', 'workshops', 'food', 'tech'];
 
 const input =
-  'w-full rounded-lg bg-[#2a1b47] border border-[#3d2a63] px-4 py-3 text-sm placeholder-purple-200/50 outline-none focus:border-[#c026a3]';
+  'w-full rounded-lg bg-panel-2 border border-line px-4 py-3 text-sm placeholder-muted/50 outline-none focus:border-brand';
 
 const empty = {
   title: '', category: '', capacity: '', date: '', startTime: '', endTime: '',
@@ -80,11 +80,10 @@ export default function CreateEventPage() {
 
   return (
     <div
-      className="min-h-screen px-6 py-8 text-white"
+      className="min-h-screen px-6 py-8 text-cream"
       style={{
-        backgroundColor: '#1a0b2e',
-        backgroundImage:
-          'radial-gradient(circle at 15% 20%, #6d28d9 0%, transparent 45%), radial-gradient(circle at 85% 75%, #a21caf 0%, transparent 45%)',
+        backgroundColor: 'var(--color-canvas)',
+        backgroundImage: 'none',
       }}
     >
       <div className="mx-auto max-w-3xl">
@@ -93,9 +92,9 @@ export default function CreateEventPage() {
         </Link>
         <h1 className="mb-6 mt-3 font-serif text-5xl">Create New Event</h1>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5 rounded-3xl bg-[#1a0f2e]/90 p-8 shadow-2xl">
-          {error && <p role="alert" className="rounded-lg bg-pink-500/10 p-3 text-sm text-pink-300">{error}</p>}
-          {success && <p role="status" className="rounded-lg bg-emerald-400/10 p-3 text-sm text-emerald-300">{success}</p>}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5 rounded-3xl bg-panel/90 p-8 shadow-2xl">
+          {error && <p role="alert" className="rounded-lg bg-danger/10 p-3 text-sm text-danger">{error}</p>}
+          {success && <p role="status" className="rounded-lg bg-leaf/10 p-3 text-sm text-leaf-soft">{success}</p>}
 
           <Row label="Event Title:" htmlFor="title">
             <input {...bind('title')} className={input} maxLength={120} required
@@ -140,15 +139,15 @@ export default function CreateEventPage() {
 
           <div className="flex justify-end gap-3">
             <button type="button" onClick={() => router.back()}
-                    className="rounded-full border border-[#c026a3] px-6 py-2.5 text-sm font-medium hover:bg-[#c026a3]/20">
+                    className="rounded-full border border-brand px-6 py-2.5 text-sm font-medium hover:bg-brand/20">
               Cancel
             </button>
             <button type="button" disabled title="Drafts are not supported by the API yet"
-                    className="rounded-full bg-[#5ce1e6] px-6 py-2.5 text-sm font-bold text-[#1a0f2e] opacity-50">
+                    className="rounded-full bg-sky px-6 py-2.5 text-sm font-bold text-ink opacity-50">
               Save Draft
             </button>
             <button disabled={loading}
-                    className="rounded-full bg-[#c026a3] px-6 py-2.5 text-sm font-bold shadow-[0_0_20px_rgba(192,38,163,0.5)] hover:brightness-110 disabled:opacity-60">
+                    className="rounded-full bg-brand px-6 py-2.5 text-sm font-bold shadow-[0_0_20px_rgba(212,84,59,0.5)] hover:brightness-110 disabled:opacity-60">
               {loading ? 'Publishing...' : 'Publish'}
             </button>
           </div>

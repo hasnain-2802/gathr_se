@@ -13,29 +13,54 @@ export default function DashboardPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'past'>('all');
 
+  // GTR-43: how often the RSVP numbers refresh on their own
+  const LIVE_REFRESH_MS = 10_000;
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
   useEffect(() => {
     let ignore = false;
-    setLoading(true);
-    setError(null);
+    const status = statusFilter === 'all' ? undefined : statusFilter;
 
-    fetchOrganizerEvents(statusFilter === 'all' ? undefined : statusFilter)
-      .then((d) => {
-        if (!ignore) setData(d);
-      })
-      .catch((e) => {
-        if (ignore) return;
-        if (e instanceof ApiError && e.status === 401)
-          setError('Please log in to view your dashboard.');
-        else if (e instanceof ApiError && e.status === 403)
-          setError('This page is for organizers only.');
-        else setError(e.message ?? 'Something went wrong.');
-      })
-      .finally(() => {
-        if (!ignore) setLoading(false);
-      });
+    // showSpinner = true for the first load / filter change.
+    // false = quiet background refresh (no flicker, keeps old numbers if it fails).
+    function load(showSpinner: boolean) {
+      if (showSpinner) {
+        setLoading(true);
+        setError(null);
+      }
+      fetchOrganizerEvents(status)
+        .then((d) => {
+          if (ignore) return;
+          setData(d);
+          setError(null);
+          setLastUpdated(new Date());
+        })
+        .catch((e) => {
+          if (ignore) return;
+          if (e instanceof ApiError && e.status === 401)
+            setError('Please log in to view your dashboard.');
+          else if (e instanceof ApiError && e.status === 403)
+            setError('This page is for organizers only.');
+          else if (showSpinner) setError(e.message ?? 'Something went wrong.');
+        })
+        .finally(() => {
+          if (!ignore && showSpinner) setLoading(false);
+        });
+    }
+
+    load(true);
+
+    // Refresh every few seconds, and the moment the organizer returns to this tab
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') load(false);
+    };
+    const timer = setInterval(refreshIfVisible, LIVE_REFRESH_MS);
+    document.addEventListener('visibilitychange', refreshIfVisible);
 
     return () => {
       ignore = true;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
     };
   }, [statusFilter]);
 
@@ -83,11 +108,10 @@ export default function DashboardPage() {
 
   return (
     <div
-      className="min-h-screen text-white flex"
+      className="min-h-screen text-cream flex"
       style={{
-        backgroundColor: '#120726',
-        backgroundImage:
-          'radial-gradient(circle at 10% 15%, #4c1d95 0%, transparent 40%), radial-gradient(circle at 90% 85%, #831843 0%, transparent 45%)',
+        backgroundColor: 'var(--color-canvas)',
+        backgroundImage: 'none',
       }}
     >
       {/* Shared Left Sidebar matching PDF */}
@@ -101,7 +125,7 @@ export default function DashboardPage() {
             <h1 className="font-serif text-4xl lg:text-5xl font-medium tracking-tight">
               Organizer Dashboard
             </h1>
-            <p className="text-sm text-purple-200/80 mt-1">
+            <p className="text-sm text-muted/80 mt-1">
               Manage your created events, track RSVPs, and view analytics.
             </p>
           </div>
@@ -113,7 +137,7 @@ export default function DashboardPage() {
                 placeholder="Search events..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-64 bg-[#1e1038] border border-[#3d2766] rounded-full px-4 py-2.5 text-xs text-white placeholder-purple-300/50 outline-none focus:border-[#c026a3] transition-colors"
+                className="w-64 bg-panel border border-line rounded-full px-4 py-2.5 text-xs text-cream placeholder-muted/50 outline-none focus:border-brand transition-colors"
               />
             </div>
           </div>
@@ -122,7 +146,7 @@ export default function DashboardPage() {
         {/* 4 Stat Cards Row matching PDF Page 9 */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {/* Total Events */}
-          <div className="rounded-3xl p-6 bg-[#5ce1e6] text-[#120726] shadow-lg flex flex-col justify-between min-h-[120px]">
+          <div className="rounded-3xl p-6 bg-sky text-ink shadow-lg flex flex-col justify-between min-h-[120px]">
             <span className="text-xs font-semibold tracking-wide">Total Events</span>
             <span className="font-serif text-5xl font-normal leading-none mt-3">
               {stats.total}
@@ -130,7 +154,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Total RSVPs */}
-          <div className="rounded-3xl p-6 bg-[#ff9ff3] text-[#120726] shadow-lg flex flex-col justify-between min-h-[120px]">
+          <div className="rounded-3xl p-6 bg-gold text-ink shadow-lg flex flex-col justify-between min-h-[120px]">
             <span className="text-xs font-semibold tracking-wide">Total RSVPs</span>
             <span className="font-serif text-5xl font-normal leading-none mt-3">
               {stats.totalRsvps}
@@ -138,16 +162,16 @@ export default function DashboardPage() {
           </div>
 
           {/* Active */}
-          <div className="rounded-3xl p-6 bg-[#7c4dff] text-white shadow-lg flex flex-col justify-between min-h-[120px]">
-            <span className="text-xs font-semibold tracking-wide text-purple-200">Active</span>
+          <div className="rounded-3xl p-6 bg-leaf text-cream shadow-lg flex flex-col justify-between min-h-[120px]">
+            <span className="text-xs font-semibold tracking-wide text-cream/80">Active</span>
             <span className="font-serif text-5xl font-normal leading-none mt-3">
               {stats.active}
             </span>
           </div>
 
           {/* Past / Cancelled */}
-          <div className="rounded-3xl p-6 bg-[#c026a3] text-white shadow-lg flex flex-col justify-between min-h-[120px]">
-            <span className="text-xs font-semibold tracking-wide text-pink-100">Past / Other</span>
+          <div className="rounded-3xl p-6 bg-brand text-cream shadow-lg flex flex-col justify-between min-h-[120px]">
+            <span className="text-xs font-semibold tracking-wide text-cream">Past / Other</span>
             <span className="font-serif text-5xl font-normal leading-none mt-3">
               {stats.draftsOrPast}
             </span>
@@ -156,13 +180,13 @@ export default function DashboardPage() {
 
         {/* Loading and Error notifications */}
         {loading && (
-          <div className="text-center py-10 text-purple-200/70">
+          <div className="text-center py-10 text-muted/70">
             <p>Loading your events and live RSVP counts...</p>
           </div>
         )}
 
         {error && (
-          <div className="rounded-2xl bg-pink-500/10 border border-pink-500/30 p-4 mb-6 text-pink-300 text-sm">
+          <div className="rounded-2xl bg-danger/10 border border-danger/30 p-4 mb-6 text-danger text-sm">
             {error}
           </div>
         )}
@@ -173,22 +197,27 @@ export default function DashboardPage() {
             {/* Left 2 Columns */}
             <div className="lg:col-span-2 space-y-6">
               {/* MY CREATED EVENTS Card */}
-              <div className="rounded-3xl bg-[#1b0d36]/90 border border-[#351d5c] p-6 shadow-xl">
+              <div className="rounded-3xl bg-panel/90 border border-line p-6 shadow-xl">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <h2 className="text-xs font-bold uppercase tracking-wider text-purple-300">
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-muted">
                       MY CREATED EVENTS
                     </h2>
+                    {lastUpdated && (
+                      <span className="text-[11px] text-muted/60" title="RSVP counts refresh automatically">
+                        Live · updated {lastUpdated.toLocaleTimeString('en-GB')}
+                      </span>
+                    )}
                     {/* Status filter toggle */}
-                    <div className="flex gap-1 text-[11px] bg-[#120726] p-0.5 rounded-full border border-[#351d5c]">
+                    <div className="flex gap-1 text-[11px] bg-canvas p-0.5 rounded-full border border-line">
                       {(['all', 'upcoming', 'past'] as const).map((s) => (
                         <button
                           key={s}
                           onClick={() => setStatusFilter(s)}
                           className={`px-2.5 py-0.5 rounded-full capitalize transition-colors ${
                             statusFilter === s
-                              ? 'bg-[#c026a3] text-white font-medium'
-                              : 'text-purple-300 hover:text-white'
+                              ? 'bg-brand text-cream font-medium'
+                              : 'text-muted hover:text-cream'
                           }`}
                         >
                           {s}
@@ -199,63 +228,76 @@ export default function DashboardPage() {
 
                   <Link
                     href="/dashboard/events/new"
-                    className="rounded-full bg-[#c026a3] px-4 py-1.5 text-xs font-bold text-white shadow-[0_0_15px_rgba(192,38,163,0.5)] hover:brightness-110 transition-all flex items-center gap-1.5"
+                    className="rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-cream shadow-[0_0_15px_rgba(212,84,59,0.5)] hover:brightness-110 transition-all flex items-center gap-1.5"
                   >
                     + Create Event
                   </Link>
                 </div>
 
                 {filteredEvents.length === 0 ? (
-                  <div className="py-10 text-center text-sm text-purple-300/60 border border-dashed border-[#351d5c] rounded-2xl">
+                  <div className="py-10 text-center text-sm text-muted/60 border border-dashed border-line rounded-2xl">
                     No events found. Click "+ Create Event" to publish your first one!
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
-                        <tr className="text-xs text-purple-300/70 border-b border-[#351d5c]/60">
+                        <tr className="text-xs text-muted/70 border-b border-line/60">
                           <th className="pb-3 font-semibold">Title</th>
                           <th className="pb-3 font-semibold">Date</th>
-                          <th className="pb-3 font-semibold">Capacity</th>
+                          <th className="pb-3 font-semibold">
+                            RSVPs
+                            <span
+                              title="Updates automatically"
+                              className="ml-2 inline-block h-2 w-2 rounded-full bg-leaf-soft align-middle animate-pulse"
+                            />
+                          </th>
                           <th className="pb-3 font-semibold">Status</th>
                           <th className="pb-3 font-semibold text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#351d5c]/40 text-sm">
+                      <tbody className="divide-y divide-line/40 text-sm">
                         {filteredEvents.map((e) => {
                           const isCancelled = e.status === 'cancelled';
                           return (
                             <tr key={e.id} className="hover:bg-white/[0.02] transition-colors">
-                              <td className="py-3 font-medium text-white pr-4 max-w-[200px] truncate">
+                              <td className="py-3 font-medium text-cream pr-4 max-w-[200px] truncate">
                                 {e.title}
                               </td>
-                              <td className="py-3 text-purple-200/80 whitespace-nowrap">
+                              <td className="py-3 text-muted/80 whitespace-nowrap">
                                 {formatDate(e.start_time)}
                               </td>
-                              <td className="py-3 text-purple-200/80 whitespace-nowrap font-mono text-xs">
+                              <td className="py-3 text-muted/80 whitespace-nowrap font-mono text-xs">
                                 {e.rsvp_count} / {e.capacity}
                               </td>
                               <td className="py-3 whitespace-nowrap">
                                 {isCancelled ? (
-                                  <span className="inline-block rounded-full border border-dashed border-red-400/60 px-2.5 py-0.5 text-xs text-red-300 font-medium">
+                                  <span className="inline-block rounded-full border border-dashed border-danger/60 px-2.5 py-0.5 text-xs text-danger font-medium">
                                     Cancelled
                                   </span>
                                 ) : (
-                                  <span className="inline-block rounded-full bg-[#86efac] text-[#065f46] px-3 py-0.5 text-xs font-semibold">
+                                  <span className="inline-block rounded-full bg-leaf-dim text-leaf-soft px-3 py-0.5 text-xs font-semibold">
                                     Active
                                   </span>
                                 )}
                               </td>
                               <td className="py-3 text-right whitespace-nowrap">
+                                {/* GTR-44: full attendee list for this event */}
+                                <Link
+                                  href={`/dashboard/events/${e.id}/registrations`}
+                                  className="mr-4 text-xs font-semibold text-cream underline hover:text-gold transition-colors"
+                                >
+                                  Attendees
+                                </Link>
                                 {!isCancelled ? (
                                   <Link
                                     href={`/dashboard/events/${e.id}/edit`}
-                                    className="text-xs font-semibold text-white underline hover:text-[#ff9ff3] transition-colors"
+                                    className="text-xs font-semibold text-cream underline hover:text-gold transition-colors"
                                   >
                                     Edit
                                   </Link>
                                 ) : (
-                                  <span className="text-xs text-purple-300/40 cursor-not-allowed">
+                                  <span className="text-xs text-muted/40 cursor-not-allowed">
                                     Edit
                                   </span>
                                 )}
@@ -270,13 +312,13 @@ export default function DashboardPage() {
               </div>
 
               {/* RSVPS PER EVENT Card */}
-              <div className="rounded-3xl bg-[#1b0d36]/90 border border-[#351d5c] p-6 shadow-xl">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-purple-300 mb-5">
+              <div className="rounded-3xl bg-panel/90 border border-line p-6 shadow-xl">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-muted mb-5">
                   RSVPS PER EVENT
                 </h2>
 
                 {allEvents.length === 0 ? (
-                  <p className="text-xs text-purple-300/60 py-4">No events to display analytics.</p>
+                  <p className="text-xs text-muted/60 py-4">No events to display analytics.</p>
                 ) : (
                   <div className="space-y-4">
                     {allEvents.slice(0, 6).map((e) => {
@@ -284,17 +326,17 @@ export default function DashboardPage() {
                       return (
                         <div key={e.id} className="space-y-1.5">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="font-medium text-white truncate max-w-[220px]">
+                            <span className="font-medium text-cream truncate max-w-[220px]">
                               {e.title}
                             </span>
-                            <span className="font-mono text-purple-200">
+                            <span className="font-mono text-muted">
                               {e.rsvp_count} / {e.capacity}
                             </span>
                           </div>
                           {/* Progress bar with Cyan fill matching PDF Page 9 */}
-                          <div className="w-full h-3 rounded-full bg-[#2a1745] overflow-hidden">
+                          <div className="w-full h-3 rounded-full bg-track overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-[#5ce1e6] transition-all duration-500 shadow-[0_0_10px_rgba(92,225,230,0.5)]"
+                              className="h-full rounded-full bg-gold transition-all duration-500 shadow-[0_0_10px_rgba(239,179,91,0.5)]"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -308,13 +350,13 @@ export default function DashboardPage() {
 
             {/* Right Column: UPCOMING list matching PDF Page 9 */}
             <div>
-              <div className="rounded-3xl bg-[#1b0d36]/90 border border-[#351d5c] p-6 shadow-xl">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-purple-300 mb-5">
+              <div className="rounded-3xl bg-panel/90 border border-line p-6 shadow-xl">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-muted mb-5">
                   UPCOMING
                 </h2>
 
                 {upcomingList.length === 0 ? (
-                  <p className="text-xs text-purple-300/60 py-6 text-center">
+                  <p className="text-xs text-muted/60 py-6 text-center">
                     No upcoming events scheduled.
                   </p>
                 ) : (
@@ -324,16 +366,16 @@ export default function DashboardPage() {
                       return (
                         <div
                           key={e.id}
-                          className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#231245]/60 hover:bg-[#231245] transition-colors border border-transparent hover:border-[#351d5c]"
+                          className="flex items-center gap-3 p-2.5 rounded-2xl bg-panel-2/60 hover:bg-panel-2 transition-colors border border-transparent hover:border-line"
                         >
                           {/* Date badge circle matching PDF Page 9 */}
-                          <div className="w-12 h-12 shrink-0 rounded-full bg-[#5ce1e6] text-[#120726] flex flex-col items-center justify-center font-bold text-xs shadow-[0_0_10px_rgba(92,225,230,0.3)]">
+                          <div className="w-12 h-12 shrink-0 rounded-full bg-sky text-ink flex flex-col items-center justify-center font-bold text-xs shadow-[0_0_10px_rgba(156,188,226,0.3)]">
                             <span className="text-base leading-none font-bold">{day}</span>
                           </div>
 
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-white truncate">{e.title}</p>
-                            <p className="text-xs text-purple-300">
+                            <p className="text-sm font-semibold text-cream truncate">{e.title}</p>
+                            <p className="text-xs text-muted">
                               {month} · {e.venue}
                             </p>
                           </div>

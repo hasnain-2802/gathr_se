@@ -10,12 +10,12 @@ import type { OrganizerEvent, UpdateEventPayload } from '@/lib/api';
 const CATEGORIES = ['music', 'sports', 'workshops', 'food', 'tech'];
 
 const inputStyles =
-  'w-full rounded-xl bg-[#2a1b47] border border-[#3d2a63] px-4 py-3 text-sm text-white placeholder-purple-200/50 outline-none focus:border-[#c026a3] transition-colors';
+  'w-full rounded-xl bg-panel-2 border border-line px-4 py-3 text-sm text-cream placeholder-muted/50 outline-none focus:border-brand transition-colors';
 
 function Row({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-2 sm:grid-cols-[160px_1fr] items-start">
-      <label htmlFor={htmlFor} className="text-sm font-semibold text-purple-200 sm:pt-3">
+      <label htmlFor={htmlFor} className="text-sm font-semibold text-muted sm:pt-3">
         {label}
       </label>
       <div>{children}</div>
@@ -137,11 +137,10 @@ export default function EditEventPage() {
 
   return (
     <div
-      className="min-h-screen text-white flex"
+      className="min-h-screen text-cream flex"
       style={{
-        backgroundColor: '#120726',
-        backgroundImage:
-          'radial-gradient(circle at 10% 15%, #4c1d95 0%, transparent 40%), radial-gradient(circle at 90% 85%, #831843 0%, transparent 45%)',
+        backgroundColor: 'var(--color-canvas)',
+        backgroundImage: 'none',
       }}
     >
       {/* Sidebar */}
@@ -153,7 +152,7 @@ export default function EditEventPage() {
         <div className="flex items-center justify-between mb-4">
           <Link
             href="/dashboard"
-            className="text-xs text-purple-300 hover:text-white underline transition-colors"
+            className="text-xs text-muted hover:text-cream underline transition-colors"
           >
             ← Back to Dashboard
           </Link>
@@ -161,7 +160,7 @@ export default function EditEventPage() {
           <input
             type="text"
             placeholder="Search events..."
-            className="w-64 bg-[#1e1038] border border-[#3d2766] rounded-full px-4 py-2 text-xs text-white placeholder-purple-300/50 outline-none focus:border-[#c026a3] transition-colors"
+            className="w-64 bg-panel border border-line rounded-full px-4 py-2 text-xs text-cream placeholder-muted/50 outline-none focus:border-brand transition-colors"
           />
         </div>
 
@@ -171,20 +170,20 @@ export default function EditEventPage() {
         </h1>
 
         {loading ? (
-          <p className="text-purple-300/70 py-10">Loading event details...</p>
+          <p className="text-muted/70 py-10">Loading event details...</p>
         ) : (
           <form
             onSubmit={handleSubmit}
-            className="flex flex-col gap-6 rounded-3xl bg-[#1b0d36]/90 border border-[#351d5c] p-8 shadow-2xl"
+            className="flex flex-col gap-6 rounded-3xl bg-panel/90 border border-line p-8 shadow-2xl"
           >
             {/* Feedback Banners */}
             {error && (
-              <p className="rounded-xl bg-pink-500/10 border border-pink-500/30 p-3.5 text-sm text-pink-300">
+              <p className="rounded-xl bg-danger/10 border border-danger/30 p-3.5 text-sm text-danger">
                 {error}
               </p>
             )}
             {success && (
-              <p className="rounded-xl bg-emerald-400/10 border border-emerald-400/30 p-3.5 text-sm text-emerald-300">
+              <p className="rounded-xl bg-leaf/10 border border-leaf/30 p-3.5 text-sm text-leaf-soft">
                 {success}
               </p>
             )}
@@ -201,7 +200,7 @@ export default function EditEventPage() {
                 placeholder="e.g., Intro to React & Tailwind"
                 className={inputStyles}
               />
-              <p className="mt-1 text-xs text-purple-300/50">{title.length}/120 characters</p>
+              <p className="mt-1 text-xs text-muted/50">{title.length}/120 characters</p>
             </Row>
 
             {/* Category and Max Seats Row */}
@@ -214,18 +213,18 @@ export default function EditEventPage() {
                   onChange={(e) => setCategory(e.target.value)}
                   className={`${inputStyles} flex-1 capitalize`}
                 >
-                  <option value="" className="bg-[#1b0d36] text-purple-300">
+                  <option value="" className="bg-panel text-muted">
                     Select Category
                   </option>
                   {CATEGORIES.map((c) => (
-                    <option key={c} value={c} className="bg-[#1b0d36] text-white capitalize">
+                    <option key={c} value={c} className="bg-panel text-cream capitalize">
                       {c.charAt(0).toUpperCase() + c.slice(1)}
                     </option>
                   ))}
                 </select>
 
                 <div className="flex items-center gap-2">
-                  <label htmlFor="capacity" className="whitespace-nowrap text-sm font-semibold text-purple-200">
+                  <label htmlFor="capacity" className="whitespace-nowrap text-sm font-semibold text-muted">
                     Max Seats:
                   </label>
                   <input
@@ -240,8 +239,8 @@ export default function EditEventPage() {
                 </div>
               </div>
               {event && (
-                <p className="mt-1.5 text-xs text-purple-300/60">
-                  Confirmed RSVPs: <span className="text-[#5ce1e6] font-semibold">{event.rsvp_count}</span> (capacity cannot be lowered below this count).
+                <p className="mt-1.5 text-xs text-muted/60">
+                  Confirmed RSVPs: <span className="text-sky font-semibold">{event.rsvp_count}</span> (capacity cannot be lowered below this count).
                 </p>
               )}
             </Row>
@@ -265,7 +264,7 @@ export default function EditEventPage() {
                   onChange={(e) => setStartTime(e.target.value)}
                   className={`${inputStyles} !w-auto flex-1 min-w-[120px]`}
                 />
-                <span className="text-sm text-purple-200">to</span>
+                <span className="text-sm text-muted">to</span>
                 <input
                   id="endTime"
                   type="time"
@@ -317,18 +316,18 @@ export default function EditEventPage() {
             </Row>
 
             {/* Action Buttons matching Page 10 */}
-            <div className="flex justify-end gap-3 pt-4 border-t border-[#351d5c]/60">
+            <div className="flex justify-end gap-3 pt-4 border-t border-line/60">
               <button
                 type="button"
                 onClick={() => router.push('/dashboard')}
-                className="rounded-full border border-[#c026a3] px-6 py-2.5 text-sm font-medium text-white hover:bg-[#c026a3]/20 transition-all"
+                className="rounded-full border border-brand px-6 py-2.5 text-sm font-medium text-cream hover:bg-brand/20 transition-all"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-full bg-[#c026a3] px-6 py-2.5 text-sm font-bold text-white shadow-[0_0_20px_rgba(192,38,163,0.5)] hover:brightness-110 disabled:opacity-60 transition-all"
+                className="rounded-full bg-brand px-6 py-2.5 text-sm font-bold text-cream shadow-[0_0_20px_rgba(212,84,59,0.5)] hover:brightness-110 disabled:opacity-60 transition-all"
               >
                 {saving ? 'Saving...' : 'Save Changes'}
               </button>
