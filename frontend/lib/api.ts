@@ -105,3 +105,33 @@ export function rsvpToEvent(eventId: string) {
 export function cancelRsvp(eventId: string) {
   return apiSend<RsvpSummary>('DELETE', `/events/${eventId}/rsvp`);
 }
+
+// ---------- Attendee roster (GTR-44) ----------
+
+export interface Attendee {
+  rsvp_id: string;
+  attendee_id: string;
+  full_name: string;
+  email: string;
+  rsvp_date: string; // when they registered
+  status: 'confirmed';
+}
+
+export interface AttendeeList {
+  event: {
+    id: string;
+    title: string;
+    start_time: string;
+    end_time: string;
+    venue: string;
+    location: string;
+    capacity: number;
+    status: 'active' | 'cancelled';
+  };
+  rsvp_count: number;
+  attendees: Attendee[];
+}
+
+export function fetchEventAttendees(eventId: string) {
+  return apiGet<AttendeeList>(`/events/${eventId}/attendees`);
+}

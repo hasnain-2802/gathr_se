@@ -12,7 +12,7 @@ const heading = { className: 'font-serif' };
 const body = { className: 'font-sans' };
 
 const inputClass =
-  'bg-[#2a1b47] border border-[#3d2a63] rounded-xl p-3 placeholder-purple-200/60 outline-none focus:border-[#c026a3]';
+  'bg-panel-2 border border-line rounded-xl p-3 placeholder-muted/60 outline-none focus:border-brand';
 
 const DUPLICATE_EMAIL_MSG = 'This email is already registered.';
 
@@ -108,16 +108,15 @@ export default function SignupPage() {
 
   return (
     <div
-      className={`${body.className} min-h-screen text-white flex flex-col`}
+      className={`${body.className} min-h-screen text-cream flex flex-col`}
       style={{
-        backgroundColor: '#1a0b2e',
-        backgroundImage:
-          'radial-gradient(circle at 15% 20%, #6d28d9 0%, transparent 45%), radial-gradient(circle at 85% 75%, #a21caf 0%, transparent 45%)',
+        backgroundColor: 'var(--color-canvas)',
+        backgroundImage: 'none',
       }}
     >
       {/* Header (The Logo) */}
       <header className="flex items-center gap-3 px-8 py-6">
-        <div className="w-10 h-10 rounded-xl bg-[#c026a3] flex items-center justify-center font-bold">
+        <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center font-bold">
           G
         </div>
       </header>
@@ -127,7 +126,7 @@ export default function SignupPage() {
         {/* Left side */}
         <div className="flex-1">
           <h1 className={`${heading.className} text-8xl font-medium`}>Gathr</h1>
-          <p className={`${heading.className} italic text-4xl text-pink-300 mt-4`}>
+          <p className={`${heading.className} italic text-4xl text-gold mt-4`}>
             Discover and Manage Events Across the City
           </p>
           <p className="mt-4 text-sm">
@@ -136,7 +135,7 @@ export default function SignupPage() {
         </div>
 
         {/* Sign-up card */}
-        <div className="w-full max-w-md bg-[#1a0f2e] rounded-3xl p-8 shadow-2xl">
+        <div className="w-full max-w-md bg-panel rounded-3xl p-8 shadow-2xl">
           <h2 className={`${heading.className} text-center text-4xl mb-6`}>
             Create your account
           </h2>
@@ -151,7 +150,7 @@ export default function SignupPage() {
               onChange={(e) => setFullName(e.target.value)}
               className={inputClass}
             />
-            {errors.fullName && <p className="text-pink-300 text-sm">{errors.fullName}</p>}
+            {errors.fullName && <p className="text-danger text-sm">{errors.fullName}</p>}
 
             {/* GTR-8 + GTR-12: email */}
             <label className="text-sm font-medium mt-3">Email</label>
@@ -163,7 +162,7 @@ export default function SignupPage() {
               className={inputClass}
             />
             {errors.email && (
-              <p className="text-pink-300 text-sm">
+              <p className="text-danger text-sm">
                 {errors.email}{' '}
                 {errors.email === DUPLICATE_EMAIL_MSG && (
                   <Link href="/login" className="underline font-bold">
@@ -182,7 +181,7 @@ export default function SignupPage() {
               onChange={(e) => setPassword(e.target.value)}
               className={inputClass}
             />
-            {errors.password && <p className="text-pink-300 text-sm">{errors.password}</p>}
+            {errors.password && <p className="text-danger text-sm">{errors.password}</p>}
 
             {/* GTR-13: role selection */}
             <label className="text-sm font-medium mt-3">I want to join as</label>
@@ -194,8 +193,8 @@ export default function SignupPage() {
                   onClick={() => setRole(r.value)}
                   className={`text-left rounded-xl p-3 border-2 transition ${
                     role === r.value
-                      ? 'border-[#c026a3] bg-[#c026a3]/20 shadow-[0_0_20px_rgba(192,38,163,0.4)]'
-                      : 'border-[#3d2a63] bg-[#2a1b47] hover:border-[#c026a3]/60'
+                      ? 'border-brand bg-brand/20 shadow-[0_0_20px_rgba(212,84,59,0.4)]'
+                      : 'border-line bg-panel-2 hover:border-brand/60'
                   }`}
                 >
                   <p className="font-bold">{r.title}</p>
@@ -203,7 +202,7 @@ export default function SignupPage() {
                 </button>
               ))}
             </div>
-            {errors.role && <p className="text-pink-300 text-sm">{errors.role}</p>}
+            {errors.role && <p className="text-danger text-sm">{errors.role}</p>}
 
             {/* Organizers can add their organization (optional, saved to profiles.organization_name) */}
             {role === 'organizer' && (
@@ -219,13 +218,13 @@ export default function SignupPage() {
               </>
             )}
 
-            {errors.general && <p className="text-pink-300 text-sm">{errors.general}</p>}
-            {message && <p className="text-[#5ce1e6] text-sm">{message}</p>}
+            {errors.general && <p className="text-danger text-sm">{errors.general}</p>}
+            {message && <p className="text-sky text-sm">{message}</p>}
 
             <button
               type="submit"
               disabled={loading}
-              className="bg-[#c026a3] rounded-full p-3 mt-4 font-bold shadow-[0_0_20px_rgba(192,38,163,0.5)] hover:brightness-110 disabled:opacity-60"
+              className="bg-brand rounded-full p-3 mt-4 font-bold shadow-[0_0_20px_rgba(212,84,59,0.5)] hover:brightness-110 disabled:opacity-60"
             >
               {loading ? 'Creating account...' : 'Sign up'}
             </button>
@@ -234,7 +233,7 @@ export default function SignupPage() {
           <p className="text-center text-sm mt-5 opacity-80">Already have an account?</p>
           <Link
             href="/login"
-            className="block text-center bg-[#5ce1e6] text-[#1a0f2e] rounded-full p-3 mt-3 font-bold hover:brightness-110"
+            className="block text-center bg-sky text-ink rounded-full p-3 mt-3 font-bold hover:brightness-110"
           >
             Log in
           </Link>
