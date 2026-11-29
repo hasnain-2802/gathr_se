@@ -74,3 +74,34 @@ export interface UpdateEventPayload {
 export function updateEvent(id: string, payload: UpdateEventPayload) {
   return apiPut<OrganizerEvent>(`/events/${id}`, payload);
 }
+
+// ---------- RSVP (GTR-33, GTR-35, GTR-38) ----------
+
+export interface RsvpSummary {
+  event_id: string;
+  rsvp_count: number; // confirmed RSVPs
+  capacity: number;
+  spots_left: number;
+  has_rsvped: boolean; // is the logged-in attendee registered?
+}
+
+async function apiSend<T>(method: 'POST' | 'DELETE', path: string): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, { method, headers: authHeaders() });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, body?.message ?? 'Request failed');
+  return body.data as T;
+}
+
+export function fetchRsvpStatus(eventId: string) {
+  return apiGet<RsvpSummary>(`/events/${eventId}/rsvp`);
+}
+
+// GTR-33: one click. GTR-35: the server answers 409 if already RSVPed.
+export function rsvpToEvent(eventId: string) {
+  return apiSend<RsvpSummary>('POST', `/events/${eventId}/rsvp`);
+}
+
+// GTR-38: cancel; the returned summary has the updated count.
+export function cancelRsvp(eventId: string) {
+  return apiSend<RsvpSummary>('DELETE', `/events/${eventId}/rsvp`);
+}
