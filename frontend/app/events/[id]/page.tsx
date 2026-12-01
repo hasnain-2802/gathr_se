@@ -3,6 +3,7 @@
 // Event detail page: full description, date/time, venue address, capacity, category.
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ApiError, fetchEvent } from '@/lib/api';
 import type { OrganizerEvent } from '@/types/event';
 import RsvpButton from '@/components/RsvpButton';
@@ -12,6 +13,11 @@ import { supabase } from '@/lib/supabaseClient';
 type EventDetail = OrganizerEvent & { organizer_name: string | null };
 
 const SERIF = "'Cormorant Garamond', Georgia, 'Times New Roman', serif";
+
+// Change this if your login page lives at a different path
+const LOGIN_PATH = '/login';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1';
 
 const GRADIENTS = [
   'linear-gradient(135deg, #6b2f22 0%, #3a2216 50%, #1a1511 100%)',
@@ -37,17 +43,43 @@ const fmtTime = (iso: string) =>
 
 export default function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState<string | null>(null);
 
+  // Role comes from the server (verified token), never from client-editable metadata
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      const u = data?.user;
-      setRole((u?.app_metadata?.role as string) || (u?.user_metadata?.role as string) || null);
-    });
-  }, []);
+    let ignore = false;
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) {
+        router.replace(LOGIN_PATH); // not logged in
+        return;
+      }
+      try {
+        const res = await fetch(`${API_URL}/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        if (res.status === 401) {
+          router.replace(LOGIN_PATH); // token invalid or expired
+          return;
+        }
+        if (res.ok && !ignore) {
+          const body = await res.json();
+          setRole(body?.data?.role ?? null);
+        }
+      } catch {
+        // Network error: leave role as null, so no role-specific buttons are shown
+      }
+    })();
+    return () => {
+      ignore = true;
+    };
+  }, [router]);
 
   useEffect(() => {
     let ignore = false;

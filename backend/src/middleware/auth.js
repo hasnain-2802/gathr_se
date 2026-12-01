@@ -4,28 +4,24 @@ const asyncHandler = require('../utils/asyncHandler');
 
 // 1. Who is calling? Verifies the Bearer token with Supabase Auth.
 const verifyToken = asyncHandler(async (req, res, next) => {
+  // Already verified earlier in this request (global guard in routes/index.js)
+  if (req.user) return next();
+
   const header = req.headers.authorization || '';
   const [scheme, token] = header.split(' ');
-  if (scheme !== 'Bearer' || !token) {
-    throw new HttpError(401, 'Missing or invalid token');
-  }
+  if (scheme !== 'Bearer' || !token) throw new HttpError(401, 'Missing or invalid token');
 
   const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data || !data.user) {
-    throw new HttpError(401, 'Missing or invalid token');
-  }
+  if (error || !data || !data.user) throw new HttpError(401, 'Missing or invalid token');
 
   const user = data.user;
 
-  // Role comes from app_metadata (users cannot edit it). Never from user_metadata or the request.
+  // Both sources are server-controlled: app_metadata (admin API only) and profiles
+  // (RLS blocks client writes). Never user_metadata, the body or a header.
   let role = user.app_metadata && user.app_metadata.role;
   if (!role) {
-    // Fallback: read from the profiles table
     const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .maybeSingle();
+      .from('profiles').select('role').eq('id', user.id).maybeSingle();
     role = profile ? profile.role : undefined;
   }
 
