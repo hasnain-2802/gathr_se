@@ -17,8 +17,27 @@ async function getEvent(req, res) {
     throw new HttpError(404, 'Event not found');
   }
 
+  // Cancelled events are only visible to the organizer who owns them
+  if (event.status === 'cancelled' && event.organizer_id !== req.user.id) {
+    throw new HttpError(404, 'Event not found');
+  }
+
   const rsvpCount = await getConfirmedRsvpCount(id);
-  res.json({ data: { ...event, rsvp_count: rsvpCount } });
+
+  // "Hosted by": organization name if set, otherwise the organizer's name
+  const { data: organizer } = await supabase
+    .from('profiles')
+    .select('full_name, organization_name')
+    .eq('id', event.organizer_id)
+    .maybeSingle();
+
+  res.json({
+    data: {
+      ...event,
+      rsvp_count: rsvpCount,
+      organizer_name: organizer?.organization_name || organizer?.full_name || null,
+    },
+  });
 }
 
 // PUT /api/v1/events/:id  (GTR-23 / GTR-24)

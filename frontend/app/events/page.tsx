@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
+import Link from 'next/link';
 
 type EventItem = {
   id: string;
@@ -355,23 +356,23 @@ export default function ExploreEventsPage() {
                 <p style={{ fontSize: 13, opacity: 0.85, margin: '2px 0 14px' }}>
                   {ev.venue}, {ev.location}
                 </p>
-                <button
-                  type="button"
-                  disabled
-                  title="RSVP is a separate story"
+                <Link
+                  href={`/events/${ev.id}`}
                   style={{
+                    display: 'block',
+                    textAlign: 'center',
                     width: '100%',
                     padding: '12px 0',
                     borderRadius: 999,
-                    border: 'none',
                     background: 'rgba(42, 34, 23, 0.9)',
                     color: 'white',
                     fontSize: 14,
                     fontWeight: 600,
+                    textDecoration: 'none',
                   }}
                 >
                   View Details &amp; RSVP
-                </button>
+                </Link>
               </div>
             </article>
           ))}
