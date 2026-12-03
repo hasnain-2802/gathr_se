@@ -170,5 +170,34 @@ async function updateEvent(eventId, organizerId, updates) {
   if (error) throw error;
   return data;
 }
+/**
+ * GTR-48: Soft-cancel an event by setting status = 'cancelled'.
+ * Never deletes the event row so existing RSVP records remain intact.
+ */
+async function cancelEvent(eventId, organizerId) {
+  const event = await getEventById(eventId);
+  if (!event) {
+    throw new HttpError(404, 'Event not found');
+  }
 
-module.exports = { getEventById, getConfirmedRsvpCount, updateEvent };
+  if (event.organizer_id !== organizerId) {
+    throw new HttpError(403, 'You can only cancel your own events');
+  }
+
+  if (event.status === 'cancelled') {
+    throw new HttpError(409, 'Event is already cancelled');
+  }
+
+  const { data, error } = await supabase
+    .from('events')
+    .update({ status: 'cancelled' })
+    .eq('id', eventId)
+    .select(EVENT_COLUMNS)
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+
+module.exports = { getEventById, getConfirmedRsvpCount, updateEvent ,cancelEvent};
