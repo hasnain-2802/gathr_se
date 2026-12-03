@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Sidebar from '@/components/Sidebar';
-import { ApiError, fetchOrganizerEvents } from '@/lib/api';
+import { ApiError, cancelEvent, fetchOrganizerEvents } from '@/lib/api';
 import type { OrganizerEventsResponse, OrganizerEvent } from '@/types/event';
 
 export default function DashboardPage() {
@@ -12,6 +12,9 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'past'>('all');
+  const [confirmEventId, setConfirmEventId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -38,6 +41,44 @@ export default function DashboardPage() {
       ignore = true;
     };
   }, [statusFilter]);
+
+  const markCancelledInState = (eventId: string) => {
+  setData((prev) => {
+    if (!prev) return prev;
+    const updateList = (list?: OrganizerEvent[]): OrganizerEvent[] =>
+      list?.map((item) =>
+        item.id === eventId ? { ...item, status: 'cancelled' } : item
+      ) ?? [];
+    return {
+      ...prev,
+      upcoming: updateList(prev.upcoming),
+      past: updateList(prev.past),
+    };
+  });
+};
+
+  const handleCancelEvent = async (eventId: string) => {
+    setCancellingId(eventId);
+    setActionError(null);
+
+    try { 
+      await cancelEvent(eventId);
+      markCancelledInState(eventId);
+      setConfirmEventId(null);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        markCancelledInState(eventId);
+        setConfirmEventId(null);
+        setActionError('This event is already cancelled.');
+      } else if (err instanceof Error) {
+        setActionError(err.message);
+      } else {
+        setActionError('Could not cancel event.');
+      }
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   // Combine and sort events
   const allEvents = useMemo(() => {
@@ -205,6 +246,19 @@ export default function DashboardPage() {
                   </Link>
                 </div>
 
+                {actionError && (
+                  <div className="mb-4 rounded-2xl bg-pink-500/10 border border-pink-500/30 px-4 py-2.5 text-xs text-pink-300 flex items-center justify-between">
+                    <span>{actionError}</span>
+                    <button
+                      type="button"
+                      onClick={() => setActionError(null)}
+                      className="underline ml-4 text-white"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                )}
+
                 {filteredEvents.length === 0 ? (
                   <div className="py-10 text-center text-sm text-purple-300/60 border border-dashed border-[#351d5c] rounded-2xl">
                     No events found. Click "+ Create Event" to publish your first one!
@@ -248,15 +302,49 @@ export default function DashboardPage() {
                               </td>
                               <td className="py-3 text-right whitespace-nowrap">
                                 {!isCancelled ? (
-                                  <Link
-                                    href={`/dashboard/events/${e.id}/edit`}
-                                    className="text-xs font-semibold text-white underline hover:text-[#ff9ff3] transition-colors"
-                                  >
-                                    Edit
-                                  </Link>
+                                  confirmEventId === e.id ? (
+                                    <div className="inline-flex items-center gap-2 text-xs">
+                                      <span className="text-pink-200">Cancel?</span>
+                                      <button
+                                        type="button"
+                                        disabled={cancellingId === e.id}
+                                        onClick={() => handleCancelEvent(e.id)}
+                                        className="rounded-full bg-red-600 px-2.5 py-1 font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+                                      >
+                                        {cancellingId === e.id ? 'Cancelling...' : 'Confirm'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={cancellingId === e.id}
+                                        onClick={() => setConfirmEventId(null)}
+                                        className="text-purple-300 hover:text-white disabled:opacity-50"
+                                      >
+                                        Keep
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <div className="inline-flex items-center gap-3">
+                                      <Link
+                                        href={`/dashboard/events/${e.id}/edit`}
+                                        className="text-xs font-semibold text-white underline hover:text-[#ff9ff3] transition-colors"
+                                      >
+                                        Edit
+                                      </Link>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActionError(null);
+                                          setConfirmEventId(e.id);
+                                        }}
+                                        className="text-xs font-semibold text-red-300 hover:text-red-200 underline transition-colors"
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  )
                                 ) : (
                                   <span className="text-xs text-purple-300/40 cursor-not-allowed">
-                                    Edit
+                                    Cancelled
                                   </span>
                                 )}
                               </td>
