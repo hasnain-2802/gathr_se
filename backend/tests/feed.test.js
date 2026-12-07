@@ -8,7 +8,7 @@ jest.mock('../src/lib/supabase', () => {
   // and awaiting the builder resolves to the current result.
   let result = { data: [], error: null };
   const builder = {};
-  ['select', 'eq', 'gte', 'lte', 'ilike', 'order', 'limit'].forEach((m) => {
+  ['select', 'eq', 'gte', 'lte', 'ilike', 'or', 'order', 'limit'].forEach((m) => {
     builder[m] = jest.fn(() => builder);
   });
   builder.then = (resolve, reject) => Promise.resolve(result).then(resolve, reject);
@@ -122,6 +122,21 @@ describe('GET /api/v1/events (discovery feed)', () => {
   test('no token or bad token -> 401', async () => {
     expect((await get('', null)).status).toBe(401);
     expect((await get('', 'bad-token')).status).toBe(401);
+  });
+
+  test('keyword search (?q=) filters across fields and keeps active status filter', async () => {
+    await get('?q=qawali');
+    expect(supabase.__builder.eq).toHaveBeenCalledWith('status', 'active');
+    expect(supabase.__builder.or).toHaveBeenCalledWith(
+      'title.ilike.%qawali%,description.ilike.%qawali%,venue.ilike.%qawali%,location.ilike.%qawali%'
+    );
+  });
+
+  test('keyword search escapes wildcards and strips .or() delimiter chars', async () => {
+    await get('?q=%25a,b)(');
+    expect(supabase.__builder.or).toHaveBeenCalledWith(
+      'title.ilike.%\\%a b  %,description.ilike.%\\%a b  %,venue.ilike.%\\%a b  %,location.ilike.%\\%a b  %'
+    );
   });
 
   test('database error -> 500, not a crash', async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import Link from 'next/link';
 
@@ -52,31 +52,49 @@ const formatDate = (iso: string) => {
 
 const SERIF = "'Cormorant Garamond', Georgia, 'Times New Roman', serif";
 
+async function getAccessToken(): Promise<string | null> {
+  const stored = localStorage.getItem('access_token') || localStorage.getItem('gathr_token');
+  if (stored) return stored;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
 export default function ExploreEventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [range, setRange] = useState('');
   const [category, setCategory] = useState('');
   const [location, setLocation] = useState('');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [categoryOptions, setCategoryOptions] = useState<string[]>([]);
   const [locationOptions, setLocationOptions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const requestId = useRef(0);
 
-  const load = useCallback(async (r: string, cat: string, loc: string) => {
+  // Wait 300ms after the last keystroke before calling the server
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const load = useCallback(async (r: string, cat: string, loc: string, q: string) => {
+    const myId = ++requestId.current;
     setLoading(true);
     setError('');
     const params = new URLSearchParams();
     if (r) params.set('range', r);
     if (cat) params.set('category', cat);
     if (loc) params.set('location', loc);
+    if (q) params.set('q', q);
     const qs = params.toString();
     const url = `${API_URL}/api/v1/events${qs ? `?${qs}` : ''}`;
 
     try {
-      const token = localStorage.getItem('access_token');
+      const token = await getAccessToken();
       const res = await fetch(url, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
+        cache: 'no-store',
       });
 
       let json: { data?: EventItem[]; message?: string } | null = null;
@@ -86,7 +104,13 @@ export default function ExploreEventsPage() {
         json = null;
       }
 
+      if (myId !== requestId.current) return; // a newer request replaced this one
+
       if (!res.ok) {
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
         setError(
           json?.message
             ? `${json.message} (${res.status})`
@@ -103,32 +127,26 @@ export default function ExploreEventsPage() {
       setCategoryOptions((prev) => Array.from(new Set([...prev, ...data.map((e) => e.category)])).sort());
       setLocationOptions((prev) => Array.from(new Set([...prev, ...data.map((e) => e.location)])).sort());
     } catch {
+      if (myId !== requestId.current) return;
       setError('Could not reach the backend. Is it running on port 5000?');
       setEvents([]);
     } finally {
-      setLoading(false);
+      if (myId === requestId.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    load(range, category, location);
-  }, [load, range, category, location]);
-
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return events;
-    return events.filter(
-      (e) => e.title.toLowerCase().includes(q) || e.venue.toLowerCase().includes(q)
-    );
-  }, [events, search]);
+    load(range, category, location, debouncedSearch);
+  }, [load, range, category, location, debouncedSearch]);
 
   const logout = async () => {
-    await supabase.auth.signOut();   {/*so supabase cancels session*/}
+    // Without signOut(), Supabase still thinks the session is active in the background
+    await supabase.auth.signOut();
     localStorage.removeItem('access_token');
-    localStorage.removeItem('gathr_token');  {/*delete both tokens from browser's local storage*/}
-    window.location.href = '/login';  {/*send user to login*/}
+    localStorage.removeItem('gathr_token');
+    window.location.href = '/login';
   };
-  
+
   const navItem = (label: string, active = false, href?: string): React.ReactNode => {
     const style: React.CSSProperties = {
       display: 'block',
@@ -143,9 +161,9 @@ export default function ExploreEventsPage() {
       marginBottom: 6,
     };
     return href ? (
-      <a href={href} style={style}>
+      <Link href={href} style={style}>
         {label}
-      </a>
+      </Link>
     ) : (
       <span style={style} title="Separate story">
         {label}
@@ -205,7 +223,7 @@ export default function ExploreEventsPage() {
 
         <nav style={{ flex: 1 }}>
           {navItem('Explore Events', true, '/events')}
-          {navItem('My RSVPs')}
+          {navItem('My RSVPs', false, '/my-rsvps')}
           {navItem('My Events')}
         </nav>
 
@@ -236,9 +254,12 @@ export default function ExploreEventsPage() {
             </p>
           </div>
           <input
+            type="search"
+            aria-label="Search events"
             placeholder="Search events…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            maxLength={100}
             style={{
               width: 280,
               padding: '14px 20px',
@@ -297,12 +318,17 @@ export default function ExploreEventsPage() {
 
         {!loading && !error && (
           <p style={{ opacity: 0.6, fontSize: 13, margin: '0 0 20px' }}>
-            Showing {visible.length} active events matching your filters
+            Showing {events.length} active events
+            {debouncedSearch ? ` matching "${debouncedSearch}"` : ' matching your filters'}
           </p>
         )}
         {loading && <p style={{ opacity: 0.8 }}>Loading events…</p>}
         {error && <p style={{ color: 'var(--color-danger)' }}>{error}</p>}
-        {!loading && !error && visible.length === 0 && <p style={{ opacity: 0.8 }}>No upcoming events found.</p>}
+        {!loading && !error && events.length === 0 && (
+          <p style={{ opacity: 0.8 }}>
+            {debouncedSearch ? `No events match "${debouncedSearch}".` : 'No upcoming events found.'}
+          </p>
+        )}
 
         <div
           style={{
@@ -311,7 +337,7 @@ export default function ExploreEventsPage() {
             gap: 24,
           }}
         >
-          {visible.map((ev) => (
+          {events.map((ev) => (
             <article
               key={ev.id}
               style={{

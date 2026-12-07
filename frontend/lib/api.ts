@@ -155,3 +155,29 @@ async function apiPatch<T>(path: string, payload?: unknown): Promise<T> {
 export function cancelEvent(id: string) {
   return apiPatch<OrganizerEvent>(`/events/${id}/cancel`);
 }
+
+// ---------- My RSVPs ----------
+
+export interface MyRsvpEvent {
+  rsvp_id: string;
+  rsvped_at: string;
+  id: string;
+  title: string;
+  start_time: string;
+  end_time: string;
+  venue: string;
+  location: string;
+  category: string;
+  capacity: number;
+  status: 'active' | 'cancelled';
+}
+
+export interface MyRsvps {
+  upcoming: MyRsvpEvent[];
+  past: MyRsvpEvent[];
+}
+
+export function fetchMyRsvps() {
+  return apiGet<MyRsvps>('/rsvps/mine');
+}
+

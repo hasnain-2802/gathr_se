@@ -98,9 +98,9 @@ function rangeEnd(range) {
 
 // GET /api/v1/events  (discovery feed)
 // Only active events that start in the future, soonest first.
-// Optional filters: ?category=tech  ?location=clifton  ?range=today|week|month
+// Optional filters: ?category=tech  ?location=clifton  ?range=today|week|month  ?q=keyword
 async function listEvents(req, res) {
-  const { category, location, range } = req.query;
+  const { category, location, range, q } = req.query;
 
   let query = supabase
     .from('events')
@@ -121,6 +121,18 @@ async function listEvents(req, res) {
     // escape % and _ so they are matched literally
     const safe = location.trim().replace(/[%_]/g, (c) => `\\${c}`);
     query = query.ilike('location', `%${safe}%`);
+  }
+
+  // Keyword search across title, description, venue and location
+  if (typeof q === 'string' && q.trim()) {
+    const term = q
+      .trim()
+      .slice(0, 100)
+      .replace(/[%_\\]/g, (c) => `\\${c}`) // match % and _ literally
+      .replace(/[,()]/g, ' ');             // these would break the .or() filter syntax
+    query = query.or(
+      `title.ilike.%${term}%,description.ilike.%${term}%,venue.ilike.%${term}%,location.ilike.%${term}%`
+    );
   }
 
   const { data, error } = await query;
