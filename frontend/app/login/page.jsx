@@ -42,7 +42,7 @@ async function handleLogin(e) {
   if (role === 'organizer') {
     router.push('/dashboard');
   } else {
-    router.push('/events'); // Match Fatima's exact folder route
+    router.push('/events'); 
   }
 }
   return (
