@@ -5,7 +5,7 @@ Team BigTech: Yusra Sheraz, Fatima Arif, Hasnain Abbas, Hiba Faisal
 ## Stack
 React (Next.js), Tailwind CSS, Node.js with Express, PostgreSQL on Supabase, Supabase Auth
 
-## Setup
+## Setupgit remote -v
 1. Clone the repo and check out the dev branch.
 2. Copy backend/.env.example to backend/.env and fill in your Supabase URL and secret key.
 3. Copy frontend/.env.example to frontend/.env.local.
