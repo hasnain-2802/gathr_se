@@ -6,27 +6,26 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { supabase } from '../../lib/supabaseClient';
-
-const heading = { className: 'font-serif' };
-const body = { className: 'font-sans' };
+import { supabase } from '@/lib/supabaseClient';
+import AuthCover from '@/components/auth/AuthCover';
 
 const inputClass =
-  'bg-panel-2 border border-line rounded-xl p-3 placeholder-muted/60 outline-none focus:border-brand';
+  'h-12 w-full rounded-2xl border-[1.5px] border-night bg-white px-5 text-base text-night outline-none placeholder:text-night/50 focus:ring-2 focus:ring-lilac';
 
 const DUPLICATE_EMAIL_MSG = 'This email is already registered.';
 
 // GTR-13: the two roles a user can pick
 const roles = [
-  { value: 'attendee', title: 'Attendee', text: 'Find and RSVP to events' },
-  { value: 'organizer', title: 'Organizer', text: 'Create and manage events' },
+  { value: 'attendee', title: 'Attend Events', text: 'Browse, RSVP & explore' },
+  { value: 'organizer', title: 'Host Events', text: 'Create & track events' },
 ];
 
 export default function SignupPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [role, setRole] = useState('attendee');
   const [organizationName, setOrganizationName] = useState('');
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
@@ -39,7 +38,8 @@ export default function SignupPage() {
     if (!fullName.trim()) newErrors.fullName = 'Please enter your name.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) newErrors.email = 'Please enter a valid email address.';
     if (password.length < 8) newErrors.password = 'Password must be at least 8 characters.';
-    if (!role) newErrors.role = 'Please choose Attendee or Organizer.';
+    if (confirmPassword !== password) newErrors.confirmPassword = 'Passwords do not match.';
+    if (!role) newErrors.role = 'Please choose Attend Events or Host Events.';
     return newErrors;
   }
 
@@ -89,7 +89,7 @@ export default function SignupPage() {
       return;
     }
 
-   if (data.session) {
+    if (data.session) {
       if (data.session.access_token) {
         localStorage.setItem('access_token', data.session.access_token);
         localStorage.setItem('gathr_token', data.session.access_token);
@@ -98,7 +98,7 @@ export default function SignupPage() {
       if (role === 'organizer') {
         router.push('/dashboard');
       } else {
-        router.push('/events'); // Match Fatima's exact folder route
+        router.push('/events');
       }
     } else {
       // Email confirmation is ON
@@ -107,107 +107,77 @@ export default function SignupPage() {
   }
 
   return (
-    <div
-      className={`${body.className} min-h-screen text-cream flex flex-col`}
-      style={{
-        backgroundColor: 'var(--color-canvas)',
-        backgroundImage: 'none',
-      }}
-    >
-      {/* Header (The Logo) */}
-      <header className="flex items-center gap-3 px-8 py-6">
-        <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center font-bold">
-          G
-        </div>
-      </header>
+    <div className="grid min-h-screen font-sans text-night lg:grid-cols-2">
+      <AuthCover />
 
-      {/* Main */}
-      <main className="flex-1 flex flex-col lg:flex-row items-center justify-between gap-10 px-8 lg:px-16 pb-10">
-        {/* Left side */}
-        <div className="flex-1">
-          <h1 className={`${heading.className} text-8xl font-medium`}>Gathr</h1>
-          <p className={`${heading.className} italic text-4xl text-gold mt-4`}>
-            Discover and Manage Events Across the City
-          </p>
-          <p className="mt-4 text-sm">
-            Join as an attendee to find events, or as an organizer to host your own.
-          </p>
-        </div>
+      <section className="relative flex items-center justify-center bg-oat px-6 py-24">
+        <p className="absolute right-8 top-8 text-sm">
+          Already a member?{' '}
+          <Link href="/login" className="font-bold underline">
+            Log in
+          </Link>
+        </p>
 
-        {/* Sign-up card */}
-        <div className="w-full max-w-md bg-panel rounded-3xl p-8 shadow-2xl">
-          <h2 className={`${heading.className} text-center text-4xl mb-6`}>
+        <div className="w-full max-w-lg rounded-[2rem] border-2 border-night bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.08)]">
+          <h2 className="mb-5 text-center font-display text-4xl font-bold leading-tight">
             Create your account
           </h2>
 
           <form onSubmit={handleSignup} noValidate className="flex flex-col gap-2">
-            {/* GTR-8: name */}
-            <label className="text-sm font-medium">Full name</label>
-            <input
-              type="text"
-              placeholder="Enter your full name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className={inputClass}
-            />
-            {errors.fullName && <p className="text-danger text-sm">{errors.fullName}</p>}
-
-            {/* GTR-8 + GTR-12: email */}
-            <label className="text-sm font-medium mt-3">Email</label>
-            <input
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={inputClass}
-            />
-            {errors.email && (
-              <p className="text-danger text-sm">
-                {errors.email}{' '}
-                {errors.email === DUPLICATE_EMAIL_MSG && (
-                  <Link href="/login" className="underline font-bold">
-                    Log in instead
-                  </Link>
-                )}
-              </p>
-            )}
-
-            {/* GTR-8: password */}
-            <label className="text-sm font-medium mt-3">Password</label>
-            <input
-              type="password"
-              placeholder="At least 8 characters"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={inputClass}
-            />
-            {errors.password && <p className="text-danger text-sm">{errors.password}</p>}
-
             {/* GTR-13: role selection */}
-            <label className="text-sm font-medium mt-3">I want to join as</label>
+            <label className="text-sm font-bold">I want to:</label>
             <div className="grid grid-cols-2 gap-3">
               {roles.map((r) => (
                 <button
                   key={r.value}
                   type="button"
                   onClick={() => setRole(r.value)}
-                  className={`text-left rounded-xl p-3 border-2 transition ${
+                  className={`rounded-2xl border-2 p-3 text-left transition ${
                     role === r.value
-                      ? 'border-brand bg-brand/20 shadow-[0_0_20px_rgba(212,84,59,0.4)]'
-                      : 'border-line bg-panel-2 hover:border-brand/60'
+                      ? 'border-night bg-lilac'
+                      : 'border-transparent bg-oat hover:border-night/40'
                   }`}
                 >
                   <p className="font-bold">{r.title}</p>
-                  <p className="text-xs opacity-80">{r.text}</p>
+                  <p className="text-xs text-night/70">{r.text}</p>
                 </button>
               ))}
             </div>
-            {errors.role && <p className="text-danger text-sm">{errors.role}</p>}
+            {errors.role && <p className="text-sm text-red-600">{errors.role}</p>}
+
+            {/* GTR-8: name */}
+            <label className="mt-2 text-sm font-bold">Full name</label>
+            <input
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className={inputClass}
+            />
+            {errors.fullName && <p className="text-sm text-red-600">{errors.fullName}</p>}
+
+            {/* GTR-8 + GTR-12: email */}
+            <label className="mt-2 text-sm font-bold">Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={inputClass}
+            />
+            {errors.email && (
+              <p className="text-sm text-red-600">
+                {errors.email}{' '}
+                {errors.email === DUPLICATE_EMAIL_MSG && (
+                  <Link href="/login" className="font-bold underline">
+                    Log in instead
+                  </Link>
+                )}
+              </p>
+            )}
 
             {/* Organizers can add their organization (optional, saved to profiles.organization_name) */}
             {role === 'organizer' && (
               <>
-                <label className="text-sm font-medium mt-3">Organization name (optional)</label>
+                <label className="mt-2 text-sm font-bold">Organization name (optional)</label>
                 <input
                   type="text"
                   placeholder="e.g. IBA Music Society"
@@ -218,27 +188,40 @@ export default function SignupPage() {
               </>
             )}
 
-            {errors.general && <p className="text-danger text-sm">{errors.general}</p>}
-            {message && <p className="text-sky text-sm">{message}</p>}
+            {/* GTR-8: password */}
+            <label className="mt-2 text-sm font-bold">Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={inputClass}
+            />
+            {errors.password && <p className="text-sm text-red-600">{errors.password}</p>}
+
+            <label className="mt-2 text-sm font-bold">Confirm password</label>
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className={inputClass}
+            />
+            {errors.confirmPassword && (
+              <p className="text-sm text-red-600">{errors.confirmPassword}</p>
+            )}
+
+            {errors.general && <p className="text-sm text-red-600">{errors.general}</p>}
+            {message && <p className="text-sm text-green-700">{message}</p>}
 
             <button
               type="submit"
               disabled={loading}
-              className="bg-brand rounded-full p-3 mt-4 font-bold shadow-[0_0_20px_rgba(212,84,59,0.5)] hover:brightness-110 disabled:opacity-60"
+              className="mt-4 h-14 w-full rounded-full bg-night font-bold text-white hover:opacity-90 disabled:opacity-60"
             >
               {loading ? 'Creating account...' : 'Sign up'}
             </button>
           </form>
-
-          <p className="text-center text-sm mt-5 opacity-80">Already have an account?</p>
-          <Link
-            href="/login"
-            className="block text-center bg-sky text-ink rounded-full p-3 mt-3 font-bold hover:brightness-110"
-          >
-            Log in
-          </Link>
         </div>
-      </main>
+      </section>
     </div>
   );
 }

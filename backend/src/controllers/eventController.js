@@ -1,7 +1,7 @@
 const supabase = require('../lib/supabase');
 const { validateEvent } = require('../validators/eventValidator');
 const { HttpError } = require('../utils/httpError');
-const { updateEvent, getEventById, getConfirmedRsvpCount } = require('../services/eventService');
+const { updateEvent, getEventById, getConfirmedRsvpCount,cancelEvent } = require('../services/eventService');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -72,6 +72,7 @@ async function createEvent(req, res) {
       capacity: b.capacity,
       category: b.category.trim().toLowerCase(),
       status: 'active',
+      image_url: typeof b.image_url === 'string' && b.image_url.trim() ? b.image_url.trim() : null,
     })
     .select()
     .single();
@@ -131,5 +132,15 @@ async function listEvents(req, res) {
   }
   return res.status(200).json({ data });
 }
+// PATCH /api/v1/events/:id/cancel  (GTR-48 / GTR-25)
+async function cancelEventHandler(req, res) {
+  const { id } = req.params;
+  if (!UUID_RE.test(id)) {
+    throw new HttpError(400, 'Invalid event ID');
+  }
 
-module.exports = { getEvent, editEvent, createEvent, listEvents };
+  const cancelled = await cancelEvent(id, req.user.id);
+  res.json({ data: cancelled });
+}
+
+module.exports = { getEvent, editEvent, createEvent, listEvents,cancelEventHandler };

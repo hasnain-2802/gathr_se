@@ -49,14 +49,14 @@ export default function RsvpButton({ eventId }: { eventId: string }) {
   }
 
   if (!summary) {
-    return <p className="text-sm text-muted">{error ?? 'Loading...'}</p>;
+    return <p className="text-sm text-night/70">{error ?? 'Loading...'}</p>;
   }
 
   const full = summary.spots_left === 0 && !summary.has_rsvped;
 
   return (
     <div>
-      <p className="mb-3 text-sm text-muted">
+      <p className="mb-3 text-lg">
         {summary.spots_left} / {summary.capacity} spots left
       </p>
 
@@ -64,7 +64,7 @@ export default function RsvpButton({ eventId }: { eventId: string }) {
         type="button"
         onClick={() => run(rsvpToEvent)}
         disabled={busy || summary.has_rsvped || full}
-        className="w-full rounded-full bg-brand px-6 py-3 font-bold uppercase tracking-wide text-cream disabled:cursor-not-allowed disabled:opacity-70"
+        className="w-full rounded-full bg-night px-6 py-4 font-bold uppercase tracking-wide text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {summary.has_rsvped ? 'Registered!' : full ? 'Event full' : busy ? 'Saving...' : 'RSVP NOW'}
       </button>
@@ -80,7 +80,7 @@ export default function RsvpButton({ eventId }: { eventId: string }) {
         </button>
       )}
 
-      {error && <p className="mt-3 text-sm text-danger">{error}</p>}
+      {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
     </div>
   );
 }

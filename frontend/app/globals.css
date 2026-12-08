@@ -1,51 +1,31 @@
 @import "tailwindcss";
 
-/*
-  GTR-58: Gathr team colour palette (the "Warm Theme" from the design PDF).
-  Change a colour HERE and the whole app updates.
-  Use them in code as Tailwind classes, e.g.  bg-brand  text-cream  border-line
-  or in inline styles as  var(--color-brand).
-*/
 @theme static {
-  /* dark surfaces */
-  --color-ink: #100d08;        /* sidebar, darkest */
-  --color-canvas: #1a1511;     /* page background */
-  --color-panel: #2a2217;      /* cards and panels */
-  --color-panel-2: #372f24;    /* inputs, rows, hover */
-  --color-line: #332b20;       /* borders and dividers */
-  --color-track: #3f352b;      /* progress bar track */
-
-  /* accents */
-  --color-brand: #d4543b;      /* main buttons, active nav */
-  --color-brand-deep: #c33939; /* login button */
-  --color-gold: #efb35b;
-  --color-sky: #9cbce2;
-  --color-leaf: #6e8e43;
-  --color-leaf-dim: #49512c;   /* "Confirmed" / "Active" pill background */
-  --color-leaf-soft: #afbd8f;  /* text on the green pill */
-
-  /* light surfaces and text */
-  --color-cream: #f6ebda;      /* main text on dark */
-  --color-paper: #f9f5ea;      /* light cards */
-  --color-sand: #e7dbc5;
-  --color-muted: #cbbda5;      /* secondary text on dark */
-  --color-danger: #e8836f;     /* error messages */
-}
-
-:root {
-  --background: #1a1511;
-  --foreground: #f6ebda;
+  /* Gathr design palette */
+  --color-night: #16151a;   /* text, buttons, borders */
+  --color-sun: #f6d64a;     /* yellow */
+  --color-oat: #fbf1de;     /* cream page background */
+  --color-sand: #ebe3cd;    /* tracks, inactive chips */
+  --color-lilac: #c9b8f5;
+  --color-blush: #f5a8cf;
+  --color-powder: #b9d6f4;
+  --color-coral: #f4917f;
+  --color-mint: #bce8c6;
+  --color-peach: #fec9a0;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-dm-sans);
+  --font-display: var(--font-bricolage);
+}
+
+:root {
+  --background: #fbf1de;
+  --foreground: #16151a;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-dm-sans), Arial, Helvetica, sans-serif;
 }

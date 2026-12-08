@@ -135,3 +135,27 @@ export interface AttendeeList {
 export function fetchEventAttendees(eventId: string) {
   return apiGet<AttendeeList>(`/events/${eventId}/attendees`);
 }
+
+const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1')
+  .replace(/\/+$/, '')
+  .replace(/\/api(\/v1)?$/, '');
+
+async function apiPatch<T>(path: string, payload?: unknown): Promise<T> {
+  const res = await fetch(`${BASE_URL}/api/v1${path}`, {
+    method: 'PATCH',
+    headers: {
+      ...authHeaders(),
+      ...(payload !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    },
+    ...(payload !== undefined ? { body: JSON.stringify(payload) } : {}),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, body?.message ?? 'Request failed');
+  return (body?.data ?? body) as T;
+}
+
+// ---------- Cancel event (GTR-25) ----------
+
+export function cancelEvent(id: string) {
+  return apiPatch<OrganizerEvent>(`/events/${id}/cancel`);
+}
