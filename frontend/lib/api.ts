@@ -75,6 +75,7 @@ export function updateEvent(id: string, payload: UpdateEventPayload) {
   return apiPut<OrganizerEvent>(`/events/${id}`, payload);
 }
 
+<<<<<<< HEAD
 // ---------- RSVP (GTR-33, GTR-35, GTR-38) ----------
 
 export interface RsvpSummary {
@@ -136,6 +137,8 @@ export function fetchEventAttendees(eventId: string) {
   return apiGet<AttendeeList>(`/events/${eventId}/attendees`);
 }
 
+=======
+>>>>>>> origin/dev
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1')
   .replace(/\/+$/, '')
   .replace(/\/api(\/v1)?$/, '');
