@@ -1,7 +1,7 @@
 const supabase = require('../lib/supabase');
 
 const EVENT_COLUMNS =
-  'id, organizer_id, title, description, start_time, end_time, venue, location, capacity, category, status, created_at';
+  'id, organizer_id, title, description, start_time, end_time, venue, location, capacity, category, status, created_at, image_url';
 
 async function getOrganizerEvents(organizerId, status) {
   // One query: this organizer's events plus a count of CONFIRMED rsvps only.

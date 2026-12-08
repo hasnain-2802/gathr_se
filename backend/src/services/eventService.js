@@ -2,7 +2,7 @@ const supabase = require('../lib/supabase');
 const { HttpError } = require('../utils/httpError');
 
 const EVENT_COLUMNS =
-  'id, organizer_id, title, description, start_time, end_time, venue, location, capacity, category, status, created_at';
+  'id, organizer_id, title, description, start_time, end_time, venue, location, capacity, category, status, created_at, image_url';
 
 /**
  * Fetch a single event by ID. Returns null if not found.
@@ -62,7 +62,7 @@ async function updateEvent(eventId, organizerId, updates) {
 
   // 4. Build the patch — only include fields that were sent
   const patch = {};
-  const allowed = ['title', 'description', 'start_time', 'end_time', 'venue', 'location', 'capacity', 'category'];
+  const allowed = ['title', 'description', 'start_time', 'end_time', 'venue', 'location', 'capacity', 'category', 'image_url'];
 
   for (const field of allowed) {
     if (updates[field] !== undefined) {
@@ -117,6 +117,17 @@ async function updateEvent(eventId, organizerId, updates) {
       throw new HttpError(400, 'Category is required');
     }
     patch.category = patch.category.trim();
+  }
+
+  // Image: optional http(s) URL, or null to clear it
+  if (patch.image_url !== undefined && patch.image_url !== null) {
+    let ok = false;
+    try {
+      const u = new URL(String(patch.image_url).trim());
+      ok = (u.protocol === 'https:' || u.protocol === 'http:') && String(patch.image_url).length <= 2048;
+    } catch {}
+    if (!ok) throw new HttpError(400, 'image_url must be a valid URL');
+    patch.image_url = String(patch.image_url).trim();
   }
 
   // Capacity: positive integer

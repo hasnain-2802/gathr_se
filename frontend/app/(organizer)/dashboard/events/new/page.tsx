@@ -2,12 +2,15 @@
 import { useState, FormEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import Sidebar from '@/components/shared/Sidebar';
+import EventImageField, { uploadEventImage } from '@/components/organizer/EventImageField';
 import { API, getToken } from '@/lib/api';
 
 const CATEGORIES = ['music', 'sports', 'workshops', 'food', 'tech'];
 
-const input =
-  'w-full rounded-lg bg-[#2a1b47] border border-[#3d2a63] px-4 py-3 text-sm placeholder-purple-200/50 outline-none focus:border-[#c026a3]';
+const inputBase =
+  'rounded-2xl border-[1.5px] border-night bg-white px-4 py-3 text-sm outline-none placeholder:text-night/50 focus:ring-2 focus:ring-lilac';
+const input = `w-full ${inputBase}`;
 
 const empty = {
   title: '', category: '', capacity: '', date: '', startTime: '', endTime: '',
@@ -16,8 +19,8 @@ const empty = {
 
 function Row({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-[150px_1fr]">
-      <label htmlFor={htmlFor} className="text-sm font-semibold sm:pt-3">{label}</label>
+    <div className="grid gap-2 sm:grid-cols-[170px_1fr]">
+      <label htmlFor={htmlFor} className="text-sm font-bold sm:pt-3">{label}</label>
       <div>{children}</div>
     </div>
   );
@@ -29,6 +32,7 @@ export default function CreateEventPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
 
   const bind = (k: keyof typeof empty) => ({
     id: k,
@@ -53,6 +57,8 @@ export default function CreateEventPage() {
 
     setLoading(true);
     try {
+      // Upload the cover image first (if one was picked) and send its public URL with the event
+      const image_url = imageFile ? await uploadEventImage(imageFile) : undefined;
       const res = await fetch(`${API}/events`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
@@ -65,37 +71,38 @@ export default function CreateEventPage() {
           location: form.location,
           capacity,
           category: form.category,
+          ...(image_url ? { image_url } : {}),
         }),
       });
       const json = await res.json();
       if (!res.ok) return setError(json.message ?? 'Something went wrong');
       setSuccess(`"${json.data.title}" is published and now appears in the discovery feed.`);
       setForm(empty);
-    } catch {
-      setError('Network error. Is the backend running?');
+      setImageFile(null);
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message.startsWith('Image upload')
+          ? err.message
+          : 'Network error. Is the backend running?',
+      );
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div
-      className="min-h-screen px-6 py-8 text-white"
-      style={{
-        backgroundColor: '#1a0b2e',
-        backgroundImage:
-          'radial-gradient(circle at 15% 20%, #6d28d9 0%, transparent 45%), radial-gradient(circle at 85% 75%, #a21caf 0%, transparent 45%)',
-      }}
-    >
-      <div className="mx-auto max-w-3xl">
-        <Link href="/dashboard" className="text-xs underline opacity-80 hover:opacity-100">
+    <div className="flex min-h-screen gap-6 bg-oat p-4 font-sans text-night">
+      <Sidebar />
+
+      <main className="min-w-0 flex-1 py-4 pr-4">
+        <Link href="/dashboard" className="text-sm font-bold underline">
           ← Back to Dashboard
         </Link>
-        <h1 className="mb-6 mt-3 font-serif text-5xl">Create New Event</h1>
+        <h1 className="mb-6 mt-4 font-display text-5xl font-extrabold tracking-tight">Create New Event</h1>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5 rounded-3xl bg-[#1a0f2e]/90 p-8 shadow-2xl">
-          {error && <p role="alert" className="rounded-lg bg-pink-500/10 p-3 text-sm text-pink-300">{error}</p>}
-          {success && <p role="status" className="rounded-lg bg-emerald-400/10 p-3 text-sm text-emerald-300">{success}</p>}
+        <form onSubmit={handleSubmit} className="flex max-w-4xl flex-col gap-5 rounded-[2rem] bg-white p-8">
+          {error && <p role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          {success && <p role="status" className="rounded-2xl border border-night/20 bg-mint p-3 text-sm">{success}</p>}
 
           <Row label="Event Title:" htmlFor="title">
             <input {...bind('title')} className={input} maxLength={120} required
@@ -104,24 +111,24 @@ export default function CreateEventPage() {
 
           <Row label="Category:" htmlFor="category">
             <div className="flex items-center gap-3">
-              <select {...bind('category')} className={input} required>
+              <select {...bind('category')} className={`${input} flex-1`} required>
                 <option value="">Select Category</option>
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>
                 ))}
               </select>
-              <label htmlFor="capacity" className="whitespace-nowrap text-sm font-semibold">Max Seats:</label>
-              <input {...bind('capacity')} className={`${input} !w-24`} type="number" min={1} step={1}
+              <label htmlFor="capacity" className="whitespace-nowrap text-sm font-bold">Max Seats:</label>
+              <input {...bind('capacity')} className={`w-24 ${inputBase}`} type="number" min={1} step={1}
                      required placeholder="50" />
             </div>
           </Row>
 
           <Row label="Date & Time:" htmlFor="date">
             <div className="flex flex-wrap items-center gap-3">
-              <input {...bind('date')} className={`${input} !w-auto flex-1`} type="date" required />
-              <input {...bind('startTime')} aria-label="Start time" className={`${input} !w-auto flex-1`} type="time" required />
-              <span className="text-sm">to</span>
-              <input {...bind('endTime')} aria-label="End time" className={`${input} !w-auto flex-1`} type="time" required />
+              <input {...bind('date')} className={`min-w-[150px] flex-1 ${inputBase}`} type="date" required />
+              <input {...bind('startTime')} aria-label="Start time" className={`min-w-[120px] flex-1 ${inputBase}`} type="time" required />
+              <span className="text-sm font-bold">to</span>
+              <input {...bind('endTime')} aria-label="End time" className={`min-w-[120px] flex-1 ${inputBase}`} type="time" required />
             </div>
           </Row>
 
@@ -133,6 +140,10 @@ export default function CreateEventPage() {
             <input {...bind('location')} className={input} required placeholder="e.g., Clifton (used for feed filtering)" />
           </Row>
 
+          <Row label="Cover Image:" htmlFor="image">
+            <EventImageField file={imageFile} onFileChange={setImageFile} onError={setError} />
+          </Row>
+
           <Row label="Description & Requirements:" htmlFor="description">
             <textarea {...bind('description')} className={input} rows={6} required
                       placeholder="Enter event details, agenda, speaker info, etc..." />
@@ -140,20 +151,20 @@ export default function CreateEventPage() {
 
           <div className="flex justify-end gap-3">
             <button type="button" onClick={() => router.back()}
-                    className="rounded-full border border-[#c026a3] px-6 py-2.5 text-sm font-medium hover:bg-[#c026a3]/20">
+                    className="rounded-full border-[1.5px] border-night px-6 py-3 text-sm font-bold hover:bg-oat">
               Cancel
             </button>
             <button type="button" disabled title="Drafts are not supported by the API yet"
-                    className="rounded-full bg-[#5ce1e6] px-6 py-2.5 text-sm font-bold text-[#1a0f2e] opacity-50">
+                    className="rounded-full bg-powder px-6 py-3 text-sm font-bold opacity-60">
               Save Draft
             </button>
             <button disabled={loading}
-                    className="rounded-full bg-[#c026a3] px-6 py-2.5 text-sm font-bold shadow-[0_0_20px_rgba(192,38,163,0.5)] hover:brightness-110 disabled:opacity-60">
+                    className="rounded-full bg-night px-6 py-3 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60">
               {loading ? 'Publishing...' : 'Publish'}
             </button>
           </div>
         </form>
-      </div>
+      </main>
     </div>
   );
 }

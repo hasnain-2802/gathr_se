@@ -15,8 +15,8 @@ router.get('/', verifyToken, asyncHandler(listEvents));
 // POST /api/v1/events        — create event (organizer only)
 router.post('/', verifyToken, requireOrganizer, asyncHandler(createEvent));
 
-// GET  /api/v1/events/:id    — fetch a single event (for edit form pre-fill)
-router.get('/:id', verifyToken, requireOrganizer, asyncHandler(getEvent));
+// GET  /api/v1/events/:id    — event detail (any logged-in user)
+router.get('/:id', verifyToken, asyncHandler(getEvent));
 
 // PUT  /api/v1/events/:id    — GTR-23: edit event, GTR-24: RSVPs stay intact
 router.put('/:id', verifyToken, requireOrganizer, asyncHandler(editEvent));

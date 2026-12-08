@@ -3,19 +3,21 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Sidebar from '@/components/Sidebar';
+import Sidebar from '@/components/shared/Sidebar';
+import EventImageField, { uploadEventImage } from '@/components/organizer/EventImageField';
 import { ApiError, fetchEvent, updateEvent } from '@/lib/api';
 import type { OrganizerEvent, UpdateEventPayload } from '@/lib/api';
 
 const CATEGORIES = ['music', 'sports', 'workshops', 'food', 'tech'];
 
-const inputStyles =
-  'w-full rounded-xl bg-[#2a1b47] border border-[#3d2a63] px-4 py-3 text-sm text-white placeholder-purple-200/50 outline-none focus:border-[#c026a3] transition-colors';
+const inputBase =
+  'rounded-2xl border-[1.5px] border-night bg-white px-4 py-3 text-sm outline-none placeholder:text-night/50 focus:ring-2 focus:ring-lilac';
+const inputStyles = `w-full ${inputBase}`;
 
 function Row({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-[160px_1fr] items-start">
-      <label htmlFor={htmlFor} className="text-sm font-semibold text-purple-200 sm:pt-3">
+    <div className="grid gap-2 sm:grid-cols-[170px_1fr] items-start">
+      <label htmlFor={htmlFor} className="text-sm font-bold sm:pt-3">
         {label}
       </label>
       <div>{children}</div>
@@ -43,6 +45,7 @@ export default function EditEventPage() {
   const [venue, setVenue] = useState('');
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -113,7 +116,9 @@ export default function EditEventPage() {
 
     setSaving(true);
     try {
-      const payload: UpdateEventPayload = {
+      // Only upload when a new image was picked; otherwise the current image is kept
+      const image_url = imageFile ? await uploadEventImage(imageFile) : undefined;
+      const payload = {
         title: title.trim(),
         description: description.trim(),
         start_time: start.toISOString(),
@@ -122,13 +127,16 @@ export default function EditEventPage() {
         location: location.trim(),
         capacity: capNum,
         category: category.trim(),
-      };
+        ...(image_url ? { image_url } : {}),
+      } as UpdateEventPayload;
 
       const updated = await updateEvent(params.id, payload);
       setEvent(updated);
+      setImageFile(null);
       setSuccess(`"${updated.title}" was updated successfully.`);
     } catch (err) {
       if (err instanceof ApiError) setError(err.message);
+      else if (err instanceof Error && err.message.startsWith('Image upload')) setError(err.message);
       else setError('Failed to save changes.');
     } finally {
       setSaving(false);
@@ -136,60 +144,31 @@ export default function EditEventPage() {
   }
 
   return (
-    <div
-      className="min-h-screen text-white flex"
-      style={{
-        backgroundColor: '#120726',
-        backgroundImage:
-          'radial-gradient(circle at 10% 15%, #4c1d95 0%, transparent 40%), radial-gradient(circle at 90% 85%, #831843 0%, transparent 45%)',
-      }}
-    >
-      {/* Sidebar */}
+    <div className="flex min-h-screen gap-6 bg-oat p-4 font-sans text-night">
       <Sidebar />
 
-      {/* Main Content Area matching Page 10 in PDF */}
-      <main className="flex-1 p-8 lg:p-10 max-w-5xl overflow-x-hidden">
-        {/* Back Link & Search */}
-        <div className="flex items-center justify-between mb-4">
-          <Link
-            href="/dashboard"
-            className="text-xs text-purple-300 hover:text-white underline transition-colors"
-          >
-            ← Back to Dashboard
-          </Link>
+      <main className="min-w-0 flex-1 py-4 pr-4">
+        <Link href="/dashboard" className="text-sm font-bold underline">
+          ← Back to Dashboard
+        </Link>
 
-          <input
-            type="text"
-            placeholder="Search events..."
-            className="w-64 bg-[#1e1038] border border-[#3d2766] rounded-full px-4 py-2 text-xs text-white placeholder-purple-300/50 outline-none focus:border-[#c026a3] transition-colors"
-          />
-        </div>
-
-        {/* Title */}
-        <h1 className="font-serif text-4xl lg:text-5xl font-medium tracking-tight mb-8">
-          Edit Event
-        </h1>
+        <h1 className="mb-6 mt-4 font-display text-5xl font-extrabold tracking-tight">Edit Event</h1>
 
         {loading ? (
-          <p className="text-purple-300/70 py-10">Loading event details...</p>
+          <p className="py-10">Loading event details...</p>
         ) : (
-          <form
-            onSubmit={handleSubmit}
-            className="flex flex-col gap-6 rounded-3xl bg-[#1b0d36]/90 border border-[#351d5c] p-8 shadow-2xl"
-          >
-            {/* Feedback Banners */}
+          <form onSubmit={handleSubmit} className="flex max-w-4xl flex-col gap-5 rounded-[2rem] bg-white p-8">
             {error && (
-              <p className="rounded-xl bg-pink-500/10 border border-pink-500/30 p-3.5 text-sm text-pink-300">
+              <p role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-3.5 text-sm text-red-700">
                 {error}
               </p>
             )}
             {success && (
-              <p className="rounded-xl bg-emerald-400/10 border border-emerald-400/30 p-3.5 text-sm text-emerald-300">
+              <p role="status" className="rounded-2xl border border-night/20 bg-mint p-3.5 text-sm">
                 {success}
               </p>
             )}
 
-            {/* Event Title */}
             <Row label="Event Title:" htmlFor="title">
               <input
                 id="title"
@@ -201,12 +180,11 @@ export default function EditEventPage() {
                 placeholder="e.g., Intro to React & Tailwind"
                 className={inputStyles}
               />
-              <p className="mt-1 text-xs text-purple-300/50">{title.length}/120 characters</p>
+              <p className="mt-1 text-xs text-night/50">{title.length}/120 characters</p>
             </Row>
 
-            {/* Category and Max Seats Row */}
             <Row label="Category:" htmlFor="category">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+              <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
                 <select
                   id="category"
                   required
@@ -214,18 +192,16 @@ export default function EditEventPage() {
                   onChange={(e) => setCategory(e.target.value)}
                   className={`${inputStyles} flex-1 capitalize`}
                 >
-                  <option value="" className="bg-[#1b0d36] text-purple-300">
-                    Select Category
-                  </option>
+                  <option value="">Select Category</option>
                   {CATEGORIES.map((c) => (
-                    <option key={c} value={c} className="bg-[#1b0d36] text-white capitalize">
+                    <option key={c} value={c}>
                       {c.charAt(0).toUpperCase() + c.slice(1)}
                     </option>
                   ))}
                 </select>
 
                 <div className="flex items-center gap-2">
-                  <label htmlFor="capacity" className="whitespace-nowrap text-sm font-semibold text-purple-200">
+                  <label htmlFor="capacity" className="whitespace-nowrap text-sm font-bold">
                     Max Seats:
                   </label>
                   <input
@@ -235,18 +211,17 @@ export default function EditEventPage() {
                     required
                     value={capacity}
                     onChange={(e) => setCapacity(e.target.value)}
-                    className={`${inputStyles} !w-24 text-center`}
+                    className={`w-24 text-center ${inputBase}`}
                   />
                 </div>
               </div>
               {event && (
-                <p className="mt-1.5 text-xs text-purple-300/60">
-                  Confirmed RSVPs: <span className="text-[#5ce1e6] font-semibold">{event.rsvp_count}</span> (capacity cannot be lowered below this count).
+                <p className="mt-1.5 text-xs text-night/60">
+                  Confirmed RSVPs: <span className="font-bold">{event.rsvp_count}</span> (capacity cannot be lowered below this count).
                 </p>
               )}
             </Row>
 
-            {/* Date & Time Row */}
             <Row label="Date & Time:" htmlFor="date">
               <div className="flex flex-wrap items-center gap-3">
                 <input
@@ -255,7 +230,7 @@ export default function EditEventPage() {
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className={`${inputStyles} !w-auto flex-1 min-w-[150px]`}
+                  className={`min-w-[150px] flex-1 ${inputBase}`}
                 />
                 <input
                   id="startTime"
@@ -263,21 +238,20 @@ export default function EditEventPage() {
                   required
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className={`${inputStyles} !w-auto flex-1 min-w-[120px]`}
+                  className={`min-w-[120px] flex-1 ${inputBase}`}
                 />
-                <span className="text-sm text-purple-200">to</span>
+                <span className="text-sm font-bold">to</span>
                 <input
                   id="endTime"
                   type="time"
                   required
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className={`${inputStyles} !w-auto flex-1 min-w-[120px]`}
+                  className={`min-w-[120px] flex-1 ${inputBase}`}
                 />
               </div>
             </Row>
 
-            {/* Venue */}
             <Row label="Venue/Location:" htmlFor="venue">
               <input
                 id="venue"
@@ -290,7 +264,6 @@ export default function EditEventPage() {
               />
             </Row>
 
-            {/* Area / City */}
             <Row label="Area / City:" htmlFor="location">
               <input
                 id="location"
@@ -303,11 +276,19 @@ export default function EditEventPage() {
               />
             </Row>
 
-            {/* Description & Requirements */}
+            <Row label="Cover Image:" htmlFor="image">
+              <EventImageField
+                file={imageFile}
+                onFileChange={setImageFile}
+                existingUrl={(event as { image_url?: string | null } | null)?.image_url}
+                onError={setError}
+              />
+            </Row>
+
             <Row label="Description & Requirements:" htmlFor="description">
               <textarea
                 id="description"
-                rows={5}
+                rows={6}
                 required
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -316,19 +297,18 @@ export default function EditEventPage() {
               />
             </Row>
 
-            {/* Action Buttons matching Page 10 */}
-            <div className="flex justify-end gap-3 pt-4 border-t border-[#351d5c]/60">
+            <div className="flex justify-end gap-3">
               <button
                 type="button"
                 onClick={() => router.push('/dashboard')}
-                className="rounded-full border border-[#c026a3] px-6 py-2.5 text-sm font-medium text-white hover:bg-[#c026a3]/20 transition-all"
+                className="rounded-full border-[1.5px] border-night px-6 py-3 text-sm font-bold hover:bg-oat"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-full bg-[#c026a3] px-6 py-2.5 text-sm font-bold text-white shadow-[0_0_20px_rgba(192,38,163,0.5)] hover:brightness-110 disabled:opacity-60 transition-all"
+                className="rounded-full bg-night px-6 py-3 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
               >
                 {saving ? 'Saving...' : 'Save Changes'}
               </button>
