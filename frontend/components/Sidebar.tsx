@@ -9,7 +9,7 @@ export default function Sidebar({ organizerName = 'Organizer' }: { organizerName
   const pathname = usePathname();
 
   const isOverview = pathname === '/dashboard';
-  const isRoster = pathname.endsWith('/registrations'); // GTR-44 roster page
+  const isRoster = pathname.endsWith('/registrations') || pathname.startsWith('/dashboard/attendees'); // GTR-44 roster page
   const isEvents = pathname.startsWith('/dashboard/events') && !isRoster;
 
   return (
@@ -59,9 +59,9 @@ export default function Sidebar({ organizerName = 'Organizer' }: { organizerName
           >
             My Events
           </Link>
-          {/* GTR-44: pick an event on the dashboard, then open its attendee list */}
+          {/* GTR-44: pick an event, then open its attendee list */}
           <Link
-            href="/dashboard"
+            href="/dashboard/attendees"
             className={`flex items-center px-4 py-3 rounded-full text-sm font-medium transition-all ${
               isRoster
                 ? 'bg-brand text-cream shadow-[0_0_20px_rgba(212,84,59,0.5)] font-semibold'
