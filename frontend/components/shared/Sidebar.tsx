@@ -20,6 +20,9 @@ const svg = {
   'aria-hidden': true,
 };
 
+// Bigger icons for the collapse / expand buttons
+const bigSvg = { ...svg, width: 24, height: 24, strokeWidth: 2.5 };
+
 const ICONS = {
   explore: (
     <svg {...svg}>
@@ -57,11 +60,21 @@ const ICONS = {
       <path d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M15 8l4 4-4 4M19 12H9" />
     </svg>
   ),
+  chevronsLeft: (
+    <svg {...bigSvg}>
+      <path d="M11 17l-5-5 5-5M18 17l-5-5 5-5" />
+    </svg>
+  ),
+  chevronsRight: (
+    <svg {...bigSvg}>
+      <path d="M13 17l5-5-5-5M6 17l5-5-5-5" />
+    </svg>
+  ),
 };
 
 const ATTENDEE_NAV: NavItem[] = [
   { key: 'explore', label: 'Explore Events', href: '/events', icon: ICONS.explore },
-  { key: 'rsvps', label: 'My RSVPs', icon: ICONS.rsvps },
+  { key: 'rsvps', label: 'My RSVPs', href: '/rsvps', icon: ICONS.rsvps },
   { key: 'my-events', label: 'My Events', icon: ICONS.calendar },
 ];
 
@@ -82,6 +95,7 @@ export default function Sidebar({
   const pathname = usePathname() ?? '';
   const [collapsed, setCollapsed] = useState(false);
   const [name, setName] = useState(organizerName ?? '');
+  const [loaded, setLoaded] = useState(false);
   const [role, setRole] = useState<'organizer' | 'attendee'>(
     pathname.startsWith('/dashboard') ? 'organizer' : 'attendee',
   );
@@ -89,6 +103,7 @@ export default function Sidebar({
   useEffect(() => {
     const load = () =>
       supabase.auth.getUser().then(({ data }) => {
+        setLoaded(true);
         const u = data.user;
         if (!u) return;
         const meta = { ...(u.app_metadata ?? {}), ...(u.user_metadata ?? {}) } as Record<string, string>;
@@ -123,7 +138,8 @@ export default function Sidebar({
                   ? 'rsvps'
                   : '');
 
-  const display = name || 'Guest';
+  // Show nothing (instead of "Guest") until we know whether someone is signed in
+  const display = name || (loaded ? 'Guest' : '');
   const onProfile = pathname.startsWith('/profile');
 
   return (
@@ -147,9 +163,10 @@ export default function Sidebar({
             type="button"
             onClick={() => setCollapsed(false)}
             aria-label="Expand sidebar"
-            className="mx-auto mb-4 block text-sm font-bold"
+            title="Expand sidebar"
+            className="mx-auto mb-4 grid h-11 w-11 place-items-center rounded-full bg-oat text-night hover:bg-sun"
           >
-            »
+            {ICONS.chevronsRight}
           </button>
         )}
 
@@ -160,7 +177,7 @@ export default function Sidebar({
           <div className="h-11 w-11 shrink-0 rounded-full bg-blush" />
           {!collapsed && (
             <div className="min-w-0 text-sm leading-snug">
-              <p className="truncate">{display}</p>
+              <p className="min-h-5 truncate">{display}</p>
               <p className="capitalize text-night/60">{role}</p>
               <Link href="/profile" className="text-xs underline">
                 My Profile
@@ -211,9 +228,10 @@ export default function Sidebar({
             type="button"
             onClick={() => setCollapsed(true)}
             aria-label="Collapse sidebar"
-            className="self-start rounded-full px-4 py-1 text-sm font-bold text-night/50 hover:text-night"
+            title="Collapse sidebar"
+            className="grid h-11 w-11 place-items-center self-start rounded-full bg-oat text-night hover:bg-sun"
           >
-            «
+            {ICONS.chevronsLeft}
           </button>
         )}
         <button

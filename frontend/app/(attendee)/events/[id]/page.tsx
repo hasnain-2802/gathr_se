@@ -1,7 +1,7 @@
 'use client';
 
 // Event detail page: full description, date/time, venue address, capacity, category.
-import { use, useEffect, useState } from 'react';
+import { Suspense, use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ApiError, fetchEvent } from '@/lib/api';
 import type { OrganizerEvent } from '@/types/event';
@@ -19,7 +19,7 @@ const fmtDate = (iso: string) =>
 const fmtTime = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
-export default function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
+function EventDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [error, setError] = useState('');
@@ -62,10 +62,10 @@ export default function EventDetailPage({ params }: { params: Promise<{ id: stri
           ← Back to Events
         </Link>
 
-        {loading && <p className="mt-8">Loading event...</p>}
+        {loading && <p className="anim-pulse mt-8">Loading event...</p>}
 
         {error && (
-          <p role="alert" className="mt-8 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-700">
+          <p role="alert" className="anim-shake mt-8 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-700">
             {error}
           </p>
         )}
@@ -73,7 +73,7 @@ export default function EventDetailPage({ params }: { params: Promise<{ id: stri
         {event && (
           <div className="mt-6 grid max-w-6xl gap-6 lg:grid-cols-[1fr_340px]">
             {/* Left: banner, title, description */}
-            <article className="overflow-hidden rounded-[2rem] bg-white">
+            <article className="anim-fade-up overflow-hidden rounded-[2rem] bg-white">
               <div className={`relative flex h-60 items-center justify-center overflow-hidden ${categoryBg(event.category)}`}>
                 <span className="absolute -left-10 bottom-[-60px] h-40 w-40 rounded-full bg-white/30" />
                 <span className="absolute -right-8 -top-10 h-44 w-44 rounded-full bg-white/30" />
@@ -99,7 +99,7 @@ export default function EventDetailPage({ params }: { params: Promise<{ id: stri
                     This event has been cancelled
                   </p>
                 )}
-                <h1 className="font-display text-5xl font-extrabold tracking-tight">{event.title}</h1>
+                <h1 className="anim-title font-display text-5xl font-extrabold tracking-tight">{event.title}</h1>
                 {event.organizer_name && <p className="mt-2 text-night/60">Hosted by {event.organizer_name}</p>}
 
                 <h2 className="mt-8 text-xs font-bold uppercase tracking-[0.15em]">About this event</h2>
@@ -108,7 +108,7 @@ export default function EventDetailPage({ params }: { params: Promise<{ id: stri
             </article>
 
             {/* Right: details + RSVP */}
-            <aside className="h-fit rounded-[2rem] bg-sun p-6">
+            <aside className="anim-pop h-fit rounded-[2rem] bg-sun p-6">
               <h2 className="text-xs font-bold uppercase tracking-[0.15em]">Event details</h2>
               <div className="mt-4 space-y-4 text-lg">
                 <p>{fmtDate(event.start_time)}</p>
@@ -138,5 +138,20 @@ export default function EventDetailPage({ params }: { params: Promise<{ id: stri
         )}
       </main>
     </div>
+  );
+}
+
+// Suspense boundary: Next.js 16 needs one around the component that reads the route params with use(params)
+export default function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen bg-oat p-4 font-sans text-night">
+          <p className="anim-pulse m-auto">Loading event...</p>
+        </div>
+      }
+    >
+      <EventDetailContent params={params} />
+    </Suspense>
   );
 }

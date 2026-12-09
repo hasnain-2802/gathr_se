@@ -163,7 +163,7 @@ export default function DashboardPage() {
         {/* Header with title and search */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h1 className="font-display text-5xl font-extrabold tracking-tight">Organizer Dashboard</h1>
+            <h1 className="anim-title font-display text-5xl font-extrabold tracking-tight">Organizer Dashboard</h1>
             <p className="mt-2 text-night/70">
               Manage your created events, track RSVPs, and view analytics.
             </p>
@@ -185,18 +185,18 @@ export default function DashboardPage() {
 
         {/* Stat cards */}
         <div className="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
-          {statCards.map((s) => (
-            <div key={s.label} className={`rounded-[2rem] p-6 ${s.bg}`}>
+          {statCards.map((s, i) => (
+            <div key={s.label} style={{ '--i': i } as React.CSSProperties} className={`anim-pop stagger card-hover rounded-[2rem] p-6 ${s.bg}`}>
               <p className="text-sm text-night/70">{s.label}</p>
               <p className="mt-1 font-display text-6xl font-extrabold leading-none">{s.value}</p>
             </div>
           ))}
         </div>
 
-        {loading && <p className="mt-8">Loading your events and live RSVP counts...</p>}
+        {loading && <p className="anim-pulse mt-8">Loading your events and live RSVP counts...</p>}
 
         {error && (
-          <div role="alert" className="mt-8 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-700">
+          <div role="alert" className="anim-shake mt-8 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-700">
             {error}
           </div>
         )}
@@ -205,7 +205,7 @@ export default function DashboardPage() {
           <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_300px]">
             <div className="min-w-0 space-y-6">
               {/* MY CREATED EVENTS */}
-              <section className="rounded-[2rem] bg-white p-6">
+              <section className="anim-fade-up rounded-[2rem] bg-white p-6">
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-3">
                     <h2 className="text-xs font-bold uppercase tracking-[0.15em]">My Created Events</h2>
@@ -344,7 +344,7 @@ export default function DashboardPage() {
               </section>
 
               {/* RSVPS PER EVENT */}
-              <section className="rounded-[2rem] bg-white p-6">
+              <section className="anim-fade-up rounded-[2rem] bg-white p-6">
                 <h2 className="mb-5 text-xs font-bold uppercase tracking-[0.15em]">RSVPs per Event</h2>
 
                 {allEvents.length === 0 ? (
@@ -357,7 +357,7 @@ export default function DashboardPage() {
                         <div key={e.id} className="grid grid-cols-[minmax(0,160px)_1fr_auto] items-center gap-4 text-sm">
                           <span className="truncate">{e.title}</span>
                           <div className="h-3 overflow-hidden rounded-full bg-sand">
-                            <div className="h-full rounded-full bg-night" style={{ width: `${pct}%` }} />
+                            <div className="bar-grow h-full rounded-full bg-night" style={{ width: `${pct}%` }} />
                           </div>
                           <span className="whitespace-nowrap">
                             {e.rsvp_count} / {e.capacity}
@@ -371,7 +371,7 @@ export default function DashboardPage() {
             </div>
 
             {/* UPCOMING */}
-            <section className="h-fit rounded-[2rem] bg-white p-6">
+            <section className="anim-fade-up h-fit rounded-[2rem] bg-white p-6">
               <h2 className="mb-5 text-xs font-bold uppercase tracking-[0.15em]">Upcoming</h2>
 
               {upcomingList.length === 0 ? (
@@ -381,7 +381,7 @@ export default function DashboardPage() {
                   {upcomingList.map((e, i) => {
                     const { day, month } = getDayAndMonth(e.start_time);
                     return (
-                      <div key={e.id} className="flex items-center gap-4">
+                      <div key={e.id} style={{ '--i': i } as React.CSSProperties} className="anim-slide stagger flex items-center gap-4">
                         <div
                           className={`grid h-14 w-14 shrink-0 place-items-center rounded-full border-[1.5px] border-night text-lg font-bold ${badgeColors[i % badgeColors.length]}`}
                         >
