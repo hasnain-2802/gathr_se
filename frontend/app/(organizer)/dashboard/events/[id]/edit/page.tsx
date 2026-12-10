@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, FormEvent } from 'react';
+import { Suspense, useEffect, useState, FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Sidebar from '@/components/shared/Sidebar';
@@ -25,7 +25,7 @@ function Row({ label, htmlFor, children }: { label: string; htmlFor: string; chi
   );
 }
 
-export default function EditEventPage() {
+function EditEventContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
 
@@ -317,5 +317,14 @@ export default function EditEventPage() {
         )}
       </main>
     </div>
+  );
+}
+
+// Next.js (cacheComponents) needs runtime data to sit inside <Suspense>
+export default function EditEventPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-oat" />}>
+      <EditEventContent />
+    </Suspense>
   );
 }

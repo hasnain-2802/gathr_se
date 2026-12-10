@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Sidebar from '@/components/shared/Sidebar';
@@ -21,7 +21,7 @@ function csvCell(value: string) {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
-export default function AttendeeRosterPage() {
+function AttendeeRosterContent() {
   const params = useParams<{ id: string }>();
   const [data, setData] = useState<AttendeeList | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -179,5 +179,14 @@ export default function AttendeeRosterPage() {
         )}
       </main>
     </div>
+  );
+}
+
+// Next.js (cacheComponents) needs runtime data to sit inside <Suspense>
+export default function AttendeeRosterPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-oat" />}>
+      <AttendeeRosterContent />
+    </Suspense>
   );
 }

@@ -156,10 +156,10 @@ export default function DashboardPage() {
   const badgeColors = ['bg-powder', 'bg-blush', 'bg-mint'];
 
   return (
-    <div className="flex min-h-screen gap-6 bg-oat p-4 font-sans text-night">
+    <div className="relative isolate flex min-h-screen gap-6 bg-oat p-4 font-sans text-night">
       <Sidebar />
 
-      <main className="min-w-0 flex-1 py-4 pr-4">
+      <main className="relative z-0 min-w-0 flex-1 py-4 pr-4">
         {/* Header with title and search */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -252,15 +252,15 @@ export default function DashboardPage() {
                     No events found. Click &quot;+ Create Event&quot; to publish your first one!
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
+                  <div className="overflow-x-auto pb-2 pr-2">
+                    <table className="w-full min-w-[720px] text-left text-sm">
                       <thead>
                         <tr className="border-b border-night/15">
                           <th className="pb-3 pr-4 font-bold tracking-wider">Title</th>
                           <th className="pb-3 pr-4 font-bold tracking-wider">Date</th>
                           <th className="pb-3 pr-4 font-bold tracking-wider">Capacity</th>
                           <th className="pb-3 pr-4 font-bold tracking-wider">Status</th>
-                          <th className="pb-3 text-right font-bold tracking-wider">Actions</th>
+                          <th className="min-w-[250px] pb-3 pl-4 pr-2 text-right font-bold tracking-wider">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-night/15">
@@ -284,7 +284,7 @@ export default function DashboardPage() {
                                   </span>
                                 )}
                               </td>
-                              <td className="whitespace-nowrap py-4 text-right">
+                              <td className="min-w-[250px] whitespace-nowrap py-4 pl-4 pr-2 text-right">
                                 {/* GTR-44: full attendee list for this event */}
                                 <Link
                                   href={`/dashboard/events/${e.id}/registrations`}
