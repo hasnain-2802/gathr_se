@@ -198,13 +198,19 @@ export default function ExploreEventsPage() {
                 ev.image_url ? 'bg-night text-white' : categoryBg(ev.category)
               }`}
             >
-              {ev.image_url && (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={ev.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/40 to-black/80" />
-                </>
-              )}
+             {ev.image_url && (
+
+<>
+
+{/* eslint-disable-next-line @next/next/no-img-element */}
+
+<img src={ev.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+
+<div className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/40 to-black/80" />
+
+</>
+
+)}
 
               <div className="relative flex items-start justify-between">
                 <span className="rounded-full border-[1.5px] border-night bg-white px-3 py-1 text-xs font-bold text-night">
@@ -228,11 +234,11 @@ export default function ExploreEventsPage() {
 
               <div className="relative mt-auto pt-6">
                 <Link
-                  href={`/events/${ev.id}`}
-                  className="flex h-12 w-full items-center justify-center rounded-full bg-night text-sm font-bold text-white hover:opacity-90"
-                >
-                  View Details &amp; RSVP
-                </Link>
+  href={`/events/${ev.id}`}
+  className="flex h-12 w-full items-center justify-center rounded-full bg-sand text-sm font-bold text-night hover:opacity-90"
+>
+  View Details &amp; RSVP
+</Link>
               </div>
             </article>
           ))}
