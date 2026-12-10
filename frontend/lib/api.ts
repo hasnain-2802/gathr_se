@@ -106,28 +106,6 @@ export function cancelRsvp(eventId: string) {
   return apiSend<RsvpSummary>('DELETE', `/events/${eventId}/rsvp`);
 }
 
-// My RSVPs page: every event the logged-in attendee has registered for
-export interface MyRsvp {
-  rsvp_id: string;
-  event: {
-    id: string;
-    title: string;
-    description: string;
-    start_time: string;
-    end_time: string;
-    venue: string;
-    location: string;
-    category: string;
-    image_url?: string | null;
-    status: 'active' | 'cancelled';
-    capacity: number;
-  };
-}
-
-export function fetchMyRsvps() {
-  return apiGet<MyRsvp[]>('/events/rsvps/mine');
-}
-
 // ---------- Attendee roster (GTR-44) ----------
 
 export interface Attendee {

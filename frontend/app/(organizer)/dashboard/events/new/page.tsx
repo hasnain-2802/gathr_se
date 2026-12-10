@@ -98,10 +98,10 @@ export default function CreateEventPage() {
         <Link href="/dashboard" className="text-sm font-bold underline">
           ← Back to Dashboard
         </Link>
-        <h1 className="anim-title mb-6 mt-4 font-display text-5xl font-extrabold tracking-tight">Create New Event</h1>
+        <h1 className="mb-6 mt-4 font-display text-5xl font-extrabold tracking-tight">Create New Event</h1>
 
-        <form onSubmit={handleSubmit} className="anim-fade-up flex max-w-4xl flex-col gap-5 rounded-[2rem] bg-white p-8">
-          {error && <p role="alert" className="anim-shake rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        <form onSubmit={handleSubmit} className="flex max-w-4xl flex-col gap-5 rounded-[2rem] bg-white p-8">
+          {error && <p role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           {success && <p role="status" className="rounded-2xl border border-night/20 bg-mint p-3 text-sm">{success}</p>}
 
           <Row label="Event Title:" htmlFor="title">

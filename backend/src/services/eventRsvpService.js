@@ -89,24 +89,4 @@ async function getRsvpStatus(eventId, attendeeId) {
   return summarize(eventId, count, event.capacity, Boolean(data));
 }
 
-/**
- * My RSVPs page: every confirmed RSVP for this attendee, with the event details,
- * soonest event first.
- */
-async function listMyRsvps(attendeeId) {
-  const { data, error } = await supabase
-    .from('rsvps')
-    .select(
-      'id, event:events(id, title, description, start_time, end_time, venue, location, category, image_url, status, capacity)',
-    )
-    .eq('attendee_id', attendeeId)
-    .eq('status', 'confirmed');
-  if (error) throw error;
-
-  return (data ?? [])
-    .filter((r) => r.event)
-    .map((r) => ({ rsvp_id: r.id, event: r.event }))
-    .sort((a, b) => new Date(a.event.start_time) - new Date(b.event.start_time));
-}
-
-module.exports = { createRsvp, cancelRsvp, getRsvpStatus, listMyRsvps };
+module.exports = { createRsvp, cancelRsvp, getRsvpStatus };

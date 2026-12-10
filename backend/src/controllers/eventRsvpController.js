@@ -1,10 +1,5 @@
 const { HttpError } = require('../utils/httpError');
-const {
-  createRsvp,
-  cancelRsvp,
-  getRsvpStatus,
-  listMyRsvps,
-} = require('../services/eventRsvpService');
+const { createRsvp, cancelRsvp, getRsvpStatus } = require('../services/eventRsvpService');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,10 +28,4 @@ async function status(req, res) {
   res.json({ data });
 }
 
-// GET /api/v1/events/rsvps/mine   (My RSVPs page)
-async function mine(req, res) {
-  const data = await listMyRsvps(req.user.id);
-  res.json({ data });
-}
-
-module.exports = { rsvp, cancel, status, mine };
+module.exports = { rsvp, cancel, status };

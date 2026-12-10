@@ -185,13 +185,13 @@ export default function ProfilePage() {
       <Sidebar />
 
       <main className="min-w-0 flex-1 py-4 pr-4">
-        <h1 className="anim-title font-display text-5xl font-extrabold tracking-tight">My Profile</h1>
+        <h1 className="font-display text-5xl font-extrabold tracking-tight">My Profile</h1>
         <p className="mt-2 text-night/70">Your account information.</p>
 
-        {loading && <p className="anim-pulse mt-8">Loading your profile...</p>}
+        {loading && <p className="mt-8">Loading your profile...</p>}
 
         {error && (
-          <p role="alert" className="anim-shake mt-6 max-w-3xl rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-700">
+          <p role="alert" className="mt-6 max-w-3xl rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-700">
             {error}{' '}
             {error.startsWith('Please log in') && (
               <Link href="/login" className="font-bold underline">
@@ -211,7 +211,7 @@ export default function ProfilePage() {
           <div className="mt-6 grid max-w-5xl gap-6 lg:grid-cols-[360px_1fr]">
             {/* Left: avatar card + stat tiles */}
             <div>
-              <section className="anim-fade-up rounded-[2rem] bg-lilac p-8 text-center">
+              <section className="rounded-[2rem] bg-lilac p-8 text-center">
                 <div className="mx-auto h-36 w-36 rounded-full bg-white" />
                 <h2 className="mt-5 break-words font-display text-3xl font-extrabold leading-tight">
                   {profile.full_name || 'Your Name'}
@@ -241,7 +241,7 @@ export default function ProfilePage() {
             </div>
 
             {/* Right: account info */}
-            <section className="anim-fade-up h-fit rounded-[2rem] bg-white p-8">
+            <section className="h-fit rounded-[2rem] bg-white p-8">
               <h2 className="mb-6 text-xs font-bold uppercase tracking-[0.15em]">Account info</h2>
 
               <div className="flex flex-col gap-5">

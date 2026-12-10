@@ -115,7 +115,7 @@ export default function ExploreEventsPage() {
         {/* Heading + search */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h1 className="anim-title font-display text-5xl font-extrabold tracking-tight">Explore City Events</h1>
+            <h1 className="font-display text-5xl font-extrabold tracking-tight">Explore City Events</h1>
             <p className="mt-2 text-night/70">
               Discover community meetups, tech workshops, and student events happening around the city.
             </p>
@@ -184,17 +184,16 @@ export default function ExploreEventsPage() {
             Showing {visible.length} active events matching your filters
           </p>
         )}
-        {loading && <p className="anim-pulse mt-6">Loading events…</p>}
-        {error && <p className="anim-shake mt-6 text-red-600">{error}</p>}
+        {loading && <p className="mt-6">Loading events…</p>}
+        {error && <p className="mt-6 text-red-600">{error}</p>}
         {!loading && !error && visible.length === 0 && <p className="mt-6">No upcoming events found.</p>}
 
         {/* Cards */}
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {visible.map((ev, i) => (
+          {visible.map((ev) => (
             <article
               key={ev.id}
-              style={{ '--i': Math.min(i, 9) } as React.CSSProperties}
-              className={`anim-fade-up stagger card-hover relative flex min-h-[280px] flex-col overflow-hidden rounded-[2rem] p-6 ${
+              className={`relative flex min-h-[280px] flex-col overflow-hidden rounded-[2rem] p-6 ${
                 ev.image_url ? 'bg-night text-white' : categoryBg(ev.category)
               }`}
             >

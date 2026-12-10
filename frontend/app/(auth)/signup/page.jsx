@@ -118,8 +118,8 @@ export default function SignupPage() {
           </Link>
         </p>
 
-        <div className="anim-pop w-full max-w-lg rounded-[2rem] border-2 border-night bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.08)]">
-          <h2 className="anim-title mb-5 text-center font-display text-4xl font-bold leading-tight">
+        <div className="w-full max-w-lg rounded-[2rem] border-2 border-night bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.08)]">
+          <h2 className="mb-5 text-center font-display text-4xl font-bold leading-tight">
             Create your account
           </h2>
 
@@ -143,7 +143,7 @@ export default function SignupPage() {
                 </button>
               ))}
             </div>
-            {errors.role && <p className="anim-shake text-sm text-red-600">{errors.role}</p>}
+            {errors.role && <p className="text-sm text-red-600">{errors.role}</p>}
 
             {/* GTR-8: name */}
             <label className="mt-2 text-sm font-bold">Full name</label>
@@ -153,7 +153,7 @@ export default function SignupPage() {
               onChange={(e) => setFullName(e.target.value)}
               className={inputClass}
             />
-            {errors.fullName && <p className="anim-shake text-sm text-red-600">{errors.fullName}</p>}
+            {errors.fullName && <p className="text-sm text-red-600">{errors.fullName}</p>}
 
             {/* GTR-8 + GTR-12: email */}
             <label className="mt-2 text-sm font-bold">Email</label>
@@ -164,7 +164,7 @@ export default function SignupPage() {
               className={inputClass}
             />
             {errors.email && (
-              <p className="anim-shake text-sm text-red-600">
+              <p className="text-sm text-red-600">
                 {errors.email}{' '}
                 {errors.email === DUPLICATE_EMAIL_MSG && (
                   <Link href="/login" className="font-bold underline">
@@ -196,7 +196,7 @@ export default function SignupPage() {
               onChange={(e) => setPassword(e.target.value)}
               className={inputClass}
             />
-            {errors.password && <p className="anim-shake text-sm text-red-600">{errors.password}</p>}
+            {errors.password && <p className="text-sm text-red-600">{errors.password}</p>}
 
             <label className="mt-2 text-sm font-bold">Confirm password</label>
             <input
@@ -206,10 +206,10 @@ export default function SignupPage() {
               className={inputClass}
             />
             {errors.confirmPassword && (
-              <p className="anim-shake text-sm text-red-600">{errors.confirmPassword}</p>
+              <p className="text-sm text-red-600">{errors.confirmPassword}</p>
             )}
 
-            {errors.general && <p className="anim-shake text-sm text-red-600">{errors.general}</p>}
+            {errors.general && <p className="text-sm text-red-600">{errors.general}</p>}
             {message && <p className="text-sm text-green-700">{message}</p>}
 
             <button

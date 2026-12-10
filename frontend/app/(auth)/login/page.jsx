@@ -46,8 +46,8 @@ export default function LoginPage() {
       <AuthCover />
 
       <section className="flex items-center justify-center bg-oat px-6 py-16">
-        <div className="anim-pop w-full max-w-md rounded-[2rem] border-2 border-night bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.08)]">
-          <h2 className="anim-title mb-6 text-center font-display text-4xl font-bold leading-tight">
+        <div className="w-full max-w-md rounded-[2rem] border-2 border-night bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.08)]">
+          <h2 className="mb-6 text-center font-display text-4xl font-bold leading-tight">
             Log in to your account
           </h2>
 
@@ -72,7 +72,7 @@ export default function LoginPage() {
               className={inputClass}
             />
 
-            {error && <p className="anim-shake text-sm text-red-600">{error}</p>}
+            {error && <p className="text-sm text-red-600">{error}</p>}
 
             <button
               type="submit"

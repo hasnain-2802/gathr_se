@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useState, FormEvent } from 'react';
+import { useEffect, useState, FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Sidebar from '@/components/shared/Sidebar';
@@ -25,7 +25,7 @@ function Row({ label, htmlFor, children }: { label: string; htmlFor: string; chi
   );
 }
 
-function EditEventContent() {
+export default function EditEventPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
 
@@ -152,14 +152,14 @@ function EditEventContent() {
           ← Back to Dashboard
         </Link>
 
-        <h1 className="anim-title mb-6 mt-4 font-display text-5xl font-extrabold tracking-tight">Edit Event</h1>
+        <h1 className="mb-6 mt-4 font-display text-5xl font-extrabold tracking-tight">Edit Event</h1>
 
         {loading ? (
-          <p className="anim-pulse py-10">Loading event details...</p>
+          <p className="py-10">Loading event details...</p>
         ) : (
-          <form onSubmit={handleSubmit} className="anim-fade-up flex max-w-4xl flex-col gap-5 rounded-[2rem] bg-white p-8">
+          <form onSubmit={handleSubmit} className="flex max-w-4xl flex-col gap-5 rounded-[2rem] bg-white p-8">
             {error && (
-              <p role="alert" className="anim-shake rounded-2xl border border-red-300 bg-red-50 p-3.5 text-sm text-red-700">
+              <p role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-3.5 text-sm text-red-700">
                 {error}
               </p>
             )}
@@ -317,14 +317,5 @@ function EditEventContent() {
         )}
       </main>
     </div>
-  );
-}
-
-// Next.js (cacheComponents) needs runtime data to sit inside <Suspense>
-export default function EditEventPage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-oat" />}>
-      <EditEventContent />
-    </Suspense>
   );
 }
