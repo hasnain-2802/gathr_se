@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import Sidebar from '@/components/shared/Sidebar';
@@ -21,7 +21,7 @@ function csvCell(value: string) {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
-export default function AttendeeRosterPage() {
+function AttendeeRosterContent() {
   const params = useParams<{ id: string }>();
   const [data, setData] = useState<AttendeeList | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,17 +88,17 @@ export default function AttendeeRosterPage() {
           ← Back to Dashboard
         </Link>
 
-        {loading && <p className="py-10">Loading attendees...</p>}
+        {loading && <p className="anim-pulse py-10">Loading attendees...</p>}
 
         {error && (
-          <div role="alert" className="mt-6 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-700">
+          <div role="alert" className="anim-shake mt-6 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-700">
             {error}
           </div>
         )}
 
         {data && (
           <>
-            <h1 className="mt-3 max-w-3xl font-display text-5xl font-extrabold leading-tight tracking-tight">
+            <h1 className="anim-title mt-3 max-w-3xl font-display text-5xl font-extrabold leading-tight tracking-tight">
               Event Attendee Roster: {data.event.title}
             </h1>
             <p className="mt-3 text-sm font-bold">
@@ -106,7 +106,7 @@ export default function AttendeeRosterPage() {
               {data.event.capacity} Registered
             </p>
 
-            <section className="mt-6 rounded-[2rem] bg-white p-6">
+            <section className="anim-fade-up mt-6 rounded-[2rem] bg-white p-6">
               <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <label className="flex h-12 w-full items-center gap-3 rounded-full border-2 border-night bg-white px-5 sm:w-96">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -179,5 +179,14 @@ export default function AttendeeRosterPage() {
         )}
       </main>
     </div>
+  );
+}
+
+// Next.js (cacheComponents) needs runtime data to sit inside <Suspense>
+export default function AttendeeRosterPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-oat" />}>
+      <AttendeeRosterContent />
+    </Suspense>
   );
 }
