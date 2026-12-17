@@ -14,26 +14,21 @@ function eventIdFrom(req) {
   return id;
 }
 
-// POST /api/v1/events/:id/rsvp   (GTR-33, GTR-35)
-// The attendee id comes from the verified token, never from the request body.
 async function rsvp(req, res) {
   const data = await createRsvp(eventIdFrom(req), req.user.id);
   res.status(201).json({ data });
 }
 
-// DELETE /api/v1/events/:id/rsvp   (GTR-38)
 async function cancel(req, res) {
   const data = await cancelRsvp(eventIdFrom(req), req.user.id);
   res.json({ data });
 }
 
-// GET /api/v1/events/:id/rsvp   (GTR-38)
 async function status(req, res) {
   const data = await getRsvpStatus(eventIdFrom(req), req.user.id);
   res.json({ data });
 }
 
-// GET /api/v1/events/rsvps/mine   (My RSVPs page)
 async function mine(req, res) {
   const data = await listMyRsvps(req.user.id);
   res.json({ data });

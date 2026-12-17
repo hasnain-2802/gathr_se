@@ -13,7 +13,6 @@ const FALLBACK_BG = ['bg-lilac', 'bg-sun', 'bg-powder', 'bg-blush', 'bg-coral', 
 
 export const capitalize = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-// Known categories get their design color; anything else gets a stable color from its name
 export function categoryBg(category: string) {
   const key = category.toLowerCase();
   if (CARD_BG[key]) return CARD_BG[key];
@@ -77,7 +76,6 @@ export function CategoryIcon({ category, size = 22 }: { category: string; size?:
         <path d="M10 9l5 3-5 3z" fill="currentColor" />
       </svg>
     );
-  // concert and any other category: star
   return (
     <svg {...props}>
       <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="currentColor" />

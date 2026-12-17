@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
+import { fetchMe } from '@/lib/api';
 import AuthCover from '@/components/auth/AuthCover';
 
 const inputClass =
@@ -12,27 +13,33 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   async function handleLogin(e) {
     e.preventDefault();
     setError('');
+    setLoading(true);
 
-    // Sends the email and password to Supabase to check the credentials
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error) {
+      setLoading(false);
       setError('Invalid email or password');
       return;
     }
 
-    // Store token for API requests
     if (data?.session?.access_token) {
       localStorage.setItem('access_token', data.session.access_token);
       localStorage.setItem('gathr_token', data.session.access_token);
     }
 
-    const role = data?.user?.user_metadata?.role || data?.user?.app_metadata?.role;
+    let role = null;
+    try {
+      role = (await fetchMe()).role;
+    } catch {
+      role = data?.user?.app_metadata?.role ?? null;
+    }
 
     if (role === 'organizer') {
       router.push('/dashboard');
@@ -76,9 +83,10 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              className="mt-4 h-14 w-full rounded-full bg-night font-bold text-white hover:opacity-90"
+              disabled={loading}
+              className="mt-4 h-14 w-full rounded-full bg-night font-bold text-white hover:opacity-90 disabled:opacity-60"
             >
-              Log in
+              {loading ? 'Logging in...' : 'Log in'}
             </button>
           </form>
 

@@ -1,8 +1,4 @@
 'use client';
-// Sign-up page for Gathr
-// GTR-8:  sign up with name, email and password
-// GTR-12: tell the user if their email is already registered
-// GTR-13: choose a role (Attendee or Organizer) while signing up
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -14,7 +10,6 @@ const inputClass =
 
 const DUPLICATE_EMAIL_MSG = 'This email is already registered.';
 
-// GTR-13: the two roles a user can pick
 const roles = [
   { value: 'attendee', title: 'Attend Events', text: 'Browse, RSVP & explore' },
   { value: 'organizer', title: 'Host Events', text: 'Create & track events' },
@@ -25,14 +20,13 @@ export default function SignupPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [role, setRole] = useState('attendee');
+  const [role, setRole] = useState('');
   const [organizationName, setOrganizationName] = useState('');
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  // GTR-8 + GTR-13: check the form before sending it
   function validate() {
     const newErrors = {};
     if (!fullName.trim()) newErrors.fullName = 'Please enter your name.';
@@ -53,16 +47,13 @@ export default function SignupPage() {
 
     setLoading(true);
 
-    // GTR-8: create the account in Supabase Auth.
-    // Name, role and organization are saved as user data; a database trigger
-    // (database/signup_trigger.sql) copies them into the profiles table.
     const { data, error } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),
       password,
       options: {
         data: {
           full_name: fullName.trim(),
-          role, // GTR-13
+          role,
           organization_name: role === 'organizer' ? organizationName.trim() : null,
         },
       },
@@ -71,7 +62,6 @@ export default function SignupPage() {
     setLoading(false);
 
     if (error) {
-      // GTR-12: Supabase says the email is taken (when email confirmation is OFF)
       if (error.code === 'user_already_exists' || /already registered/i.test(error.message)) {
         setErrors({ email: DUPLICATE_EMAIL_MSG });
       } else if (error.code === 'weak_password') {
@@ -82,8 +72,6 @@ export default function SignupPage() {
       return;
     }
 
-    // GTR-12: when email confirmation is ON, Supabase doesn't send an error for a taken email.
-    // Instead it returns a user with no identities, so we check for that.
     if (data.user && data.user.identities && data.user.identities.length === 0) {
       setErrors({ email: DUPLICATE_EMAIL_MSG });
       return;
@@ -101,7 +89,6 @@ export default function SignupPage() {
         router.push('/events');
       }
     } else {
-      // Email confirmation is ON
       setMessage('Account created! Check your email to confirm it, then log in.');
     }
   }
@@ -124,7 +111,6 @@ export default function SignupPage() {
           </h2>
 
           <form onSubmit={handleSignup} noValidate className="flex flex-col gap-2">
-            {/* GTR-13: role selection */}
             <label className="text-sm font-bold">I want to:</label>
             <div className="grid grid-cols-2 gap-3">
               {roles.map((r) => (
@@ -145,7 +131,6 @@ export default function SignupPage() {
             </div>
             {errors.role && <p className="anim-shake text-sm text-red-600">{errors.role}</p>}
 
-            {/* GTR-8: name */}
             <label className="mt-2 text-sm font-bold">Full name</label>
             <input
               type="text"
@@ -155,7 +140,6 @@ export default function SignupPage() {
             />
             {errors.fullName && <p className="anim-shake text-sm text-red-600">{errors.fullName}</p>}
 
-            {/* GTR-8 + GTR-12: email */}
             <label className="mt-2 text-sm font-bold">Email</label>
             <input
               type="email"
@@ -174,7 +158,6 @@ export default function SignupPage() {
               </p>
             )}
 
-            {/* Organizers can add their organization (optional, saved to profiles.organization_name) */}
             {role === 'organizer' && (
               <>
                 <label className="mt-2 text-sm font-bold">Organization name (optional)</label>
@@ -188,7 +171,6 @@ export default function SignupPage() {
               </>
             )}
 
-            {/* GTR-8: password */}
             <label className="mt-2 text-sm font-bold">Password</label>
             <input
               type="password"

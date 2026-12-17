@@ -35,7 +35,6 @@ function EditEventContent() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Form states matching Page 10
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
   const [capacity, setCapacity] = useState('');
@@ -49,8 +48,6 @@ function EditEventContent() {
 
   useEffect(() => {
     let ignore = false;
-    setLoading(true);
-    setError(null);
 
     fetchEvent(params.id)
       .then((ev) => {
@@ -63,7 +60,6 @@ function EditEventContent() {
         setLocation(ev.location);
         setDescription(ev.description);
 
-        // Parse ISO start/end into date, time
         const start = new Date(ev.start_time);
         const end = new Date(ev.end_time);
         const pad = (n: number) => n.toString().padStart(2, '0');
@@ -116,7 +112,6 @@ function EditEventContent() {
 
     setSaving(true);
     try {
-      // Only upload when a new image was picked; otherwise the current image is kept
       const image_url = imageFile ? await uploadEventImage(imageFile) : undefined;
       const payload = {
         title: title.trim(),
@@ -320,7 +315,6 @@ function EditEventContent() {
   );
 }
 
-// Next.js (cacheComponents) needs runtime data to sit inside <Suspense>
 export default function EditEventPage() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-oat" />}>

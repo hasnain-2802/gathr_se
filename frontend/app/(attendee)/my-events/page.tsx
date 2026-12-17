@@ -1,6 +1,5 @@
 'use client';
 
-// My Events: the attendee's registered events, split into upcoming and past.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { fetchMyRsvps } from '@/lib/api';
@@ -22,14 +21,16 @@ export default function MyEventsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
-  // Set after the page loads, so the server and browser never disagree on the time
   const [now, setNow] = useState(0);
 
   useEffect(() => {
-    setNow(Date.now());
     let ignore = false;
     fetchMyRsvps()
-      .then((l) => !ignore && setItems(l))
+      .then((l) => {
+        if (ignore) return;
+        setNow(Date.now());
+        setItems(l);
+      })
       .catch((e) => !ignore && setError(e.message ?? 'Something went wrong.'))
       .finally(() => !ignore && setLoading(false));
     return () => {

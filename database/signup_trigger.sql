@@ -1,23 +1,26 @@
--- signup_trigger.sql
--- Run this ONCE in the Supabase SQL Editor (after schema.sql).
---
--- When someone signs up (GTR-8), Supabase creates them in auth.users.
--- This trigger then automatically creates their row in the profiles table,
--- using the name and role (GTR-13) they entered on the sign-up page.
-
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer set search_path = public
 as $$
+declare
+  v_name text := btrim(coalesce(new.raw_user_meta_data ->> 'full_name', ''));
+  v_role text := coalesce(new.raw_app_meta_data ->> 'role', new.raw_user_meta_data ->> 'role');
 begin
+  if v_name = '' then
+    raise exception 'full_name is required';
+  end if;
+  if v_role is null or v_role not in ('attendee', 'organizer') then
+    raise exception 'role must be attendee or organizer';
+  end if;
+
   insert into public.profiles (id, full_name, email, role, organization_name)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'full_name', ''),
+    v_name,
     new.email,
-    coalesce(new.raw_user_meta_data ->> 'role', 'attendee'),
-    nullif(new.raw_user_meta_data ->> 'organization_name', '')
+    v_role,
+    nullif(btrim(coalesce(new.raw_user_meta_data ->> 'organization_name', '')), '')
   );
   return new;
 end;
@@ -29,8 +32,6 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- Let each logged-in user read their own profile
--- (needed later to send attendees and organizers to the right dashboard)
 drop policy if exists "Users can read own profile" on public.profiles;
 
 create policy "Users can read own profile"

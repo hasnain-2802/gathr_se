@@ -4,7 +4,6 @@ function notFound(req, res, next) {
   next(new HttpError(404, 'Not found'));
 }
 
-// Every error leaves in the format { code, message } from API Documentation section 6
 function errorHandler(err, req, res, next) {
   let status = err.status || 500;
   let message = err.message;

@@ -4,18 +4,11 @@ import { useEffect, useState } from 'react';
 import { ApiError, cancelRsvp, fetchRsvpStatus, rsvpToEvent } from '@/lib/api';
 import type { RsvpSummary } from '@/lib/api';
 
-/**
- * RSVP box for the event details page (GTR-33, GTR-35, GTR-38).
- * Usage:  <RsvpButton eventId={event.id} />
- *
- * Shows "14 / 50 spots left", an "RSVP NOW" button that turns into
- * "Registered!", and a "Cancel RSVP" link. The numbers always come from
- * the server's reply, so they stay accurate.
- */
 export default function RsvpButton({ eventId }: { eventId: string }) {
   const [summary, setSummary] = useState<RsvpSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -32,13 +25,16 @@ export default function RsvpButton({ eventId }: { eventId: string }) {
   }, [eventId]);
 
   async function run(action: (id: string) => Promise<RsvpSummary>) {
-    setBusy(true); // disabled while sending = no accidental double-click
+    setBusy(true);
     setError(null);
+    setNotice(null);
     try {
-      setSummary(await action(eventId));
+      const next = await action(eventId);
+      setSummary(next);
+      setNotice(next.has_rsvped ? "You're registered! Your spot is reserved." : 'Your RSVP has been cancelled.');
     } catch (e) {
       if (e instanceof ApiError) {
-        setError(e.message); // e.g. "You have already RSVPed to this event"
+        setError(e.message);
         if (e.status === 409) fetchRsvpStatus(eventId).then(setSummary).catch(() => {});
       } else {
         setError('Something went wrong. Please try again.');
@@ -80,6 +76,11 @@ export default function RsvpButton({ eventId }: { eventId: string }) {
         </button>
       )}
 
+      {notice && (
+        <p role="status" className="mt-3 text-sm font-bold">
+          {notice}
+        </p>
+      )}
       {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
     </div>
   );

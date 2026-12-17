@@ -85,7 +85,6 @@ function AttendeeRostersContent() {
       <Sidebar active="rosters" />
 
       <main className="min-w-0 flex-1 py-4 sm:pr-2">
-        {/* Page heading */}
         <div>
           <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
             Attendee Rosters
@@ -96,7 +95,6 @@ function AttendeeRostersContent() {
           </p>
         </div>
 
-        {/* Summary cards */}
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="min-w-0 rounded-[2rem] bg-lilac p-6 sm:p-7">
             <p className="text-sm text-night/70">Total Events</p>
@@ -115,9 +113,7 @@ function AttendeeRostersContent() {
           </div>
         </div>
 
-        {/* Registration lists */}
         <section className="mt-6 min-w-0 rounded-[2rem] bg-white p-4 sm:p-6">
-          {/* Section heading and search */}
           <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,360px)] lg:items-center">
             <div className="min-w-0">
               <h2 className="text-xs font-bold uppercase tracking-[0.15em]">
@@ -187,7 +183,6 @@ function AttendeeRostersContent() {
                       key={event.id}
                       className="grid min-w-0 grid-cols-1 items-center gap-5 rounded-2xl border border-night/15 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_auto] md:gap-6"
                     >
-                      {/* Event information */}
                       <div className="min-w-0">
                         <h3 className="break-words text-base font-bold sm:text-lg">
                           {event.title}
@@ -216,7 +211,6 @@ function AttendeeRostersContent() {
                         </div>
                       </div>
 
-                      {/* Attendee button */}
                       <Link
                         href={`/dashboard/events/${event.id}/registrations`}
                         className="inline-flex w-full items-center justify-center whitespace-nowrap rounded-full bg-night px-6 py-3 text-sm font-bold text-white transition hover:opacity-90 md:w-auto"
@@ -235,7 +229,6 @@ function AttendeeRostersContent() {
   );
 }
 
-// Next.js (cacheComponents) needs runtime data to sit inside <Suspense>
 export default function AttendeeRostersPage() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-oat" />}>

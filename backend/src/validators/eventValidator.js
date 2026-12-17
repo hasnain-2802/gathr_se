@@ -3,8 +3,6 @@ const CATEGORIES = require('../constants/categories');
 const blank = (v) => typeof v !== 'string' || v.trim() === '';
 const parseDate = (v) => (typeof v === 'string' ? new Date(v) : new Date(NaN));
 
-// Returns a list of error messages (empty list = valid).
-// requireFutureStart=false lets the edit endpoint skip the check when start_time is unchanged.
 function validateEvent(body, { requireFutureStart = true } = {}) {
   const errors = [];
   const { title, description, start_time, end_time, venue, location, capacity, category, image_url } = body || {};
@@ -32,7 +30,6 @@ function validateEvent(body, { requireFutureStart = true } = {}) {
   if (isNaN(end)) errors.push('end_time must be a valid ISO-8601 date');
   else if (!isNaN(start) && end <= start) errors.push('end_time must be after start_time');
 
-  // Optional cover image: an http(s) URL (the frontend uploads to Supabase Storage first)
   if (image_url !== undefined && image_url !== null && image_url !== '') {
     let ok = false;
     try {

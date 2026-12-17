@@ -88,7 +88,6 @@ export default function MyEventsPage() {
 
       <main className="relative z-0 min-w-0 flex-1 overflow-x-clip py-4 pr-1 sm:pr-3">
 
-        {/* PAGE HEADER */}
         <header className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
@@ -96,7 +95,7 @@ export default function MyEventsPage() {
             </h1>
 
             <p className="mt-2 text-sm text-night/70 sm:text-base">
-              Manage all the events you've created.
+              Manage all the events you&apos;ve created.
             </p>
           </div>
 
@@ -109,10 +108,8 @@ export default function MyEventsPage() {
           </Link>
         </header>
 
-        {/* SEARCH AND FILTERS */}
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center" style={{ marginTop: 32 }}>
 
-          {/* SEARCH BAR */}
           <label className="flex h-14 min-w-0 w-full items-center gap-3 rounded-full border-2 border-night bg-white px-5">
             <svg
               className="shrink-0"
@@ -138,7 +135,6 @@ export default function MyEventsPage() {
             />
           </label>
 
-          {/* FILTER BUBBLE */}
           <div className="flex w-full justify-start xl:w-auto xl:justify-end">
             <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white p-2">
               {(['all', 'upcoming', 'past'] as const).map((status) => (
@@ -159,14 +155,12 @@ export default function MyEventsPage() {
           </div>
         </div>
 
-        {/* LOADING */}
         {loading && (
           <p className="mt-8 animate-pulse">
             Loading your events...
           </p>
         )}
 
-        {/* ERROR */}
         {error && (
           <div
             role="alert"
@@ -176,10 +170,8 @@ export default function MyEventsPage() {
           </div>
         )}
 
-        {/* EVENTS SECTION */}
         {!loading && !error && (
 <section className="min-w-0 rounded-[2rem] bg-white" style={{ marginTop: 48, padding: 28 }}>
-            {/* SECTION HEADING AND COUNT BUBBLE */}
             <div className="flex flex-wrap items-center justify-between gap-5" style={{ marginBottom: 32 }}>
 
               <h2 className="text-xs font-bold uppercase tracking-[0.15em]">
@@ -193,7 +185,6 @@ export default function MyEventsPage() {
 
             </div>
 
-            {/* EMPTY STATE */}
             {filteredEvents.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-night/30 px-4 py-14 text-center">
                 <p className="font-bold">No events found.</p>
@@ -210,8 +201,6 @@ export default function MyEventsPage() {
                 </Link>
               </div>
             ) : (
-
-              /* EVENTS TABLE */
               <div className="w-full overflow-x-auto pb-2">
                 <table className="w-full min-w-[640px] border-collapse text-left text-sm">
 
@@ -254,24 +243,20 @@ export default function MyEventsPage() {
                       return (
                         <tr key={event.id}>
 
-                          {/* EVENT NAME */}
                           <td className="px-3 py-6 font-bold">
                             <span className="block truncate">
                               {event.title}
                             </span>
                           </td>
 
-                          {/* DATE */}
                           <td className="whitespace-nowrap px-3 py-6">
                             {formatDate(event.start_time)}
                           </td>
 
-                          {/* REGISTRATIONS */}
                           <td className="whitespace-nowrap px-3 py-6">
                             {event.rsvp_count} / {event.capacity}
                           </td>
 
-                          {/* STATUS */}
                           <td className="px-3 py-6">
                             <span
                               className={`inline-block whitespace-nowrap rounded-full border border-night px-4 py-2 text-xs font-bold ${
@@ -282,7 +267,6 @@ export default function MyEventsPage() {
                             </span>
                           </td>
 
-                          {/* ACTIONS */}
                           <td className="whitespace-nowrap py-6 pl-3 pr-4">
                             <div className="flex items-center justify-end gap-5">
                               <Link

@@ -1,4 +1,4 @@
-jest.mock('../src/config/supabase', () => {
+jest.mock('../src/lib/supabase', () => {
   const users = {
     'org-token': { id: 'org-1', app_metadata: { role: 'organizer' } },
     'att-token': { id: 'att-1', app_metadata: { role: 'attendee' } },
@@ -20,7 +20,7 @@ jest.mock('../src/config/supabase', () => {
 
 const request = require('supertest');
 const app = require('../src/app');
-const supabase = require('../src/config/supabase');
+const supabase = require('../src/lib/supabase');
 
 const hoursFromNow = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
 const valid = () => ({
@@ -38,7 +38,6 @@ const post = (body, token = 'org-token') => {
   return (token ? r.set('Authorization', `Bearer ${token}`) : r).send(body);
 };
 
-// One fixed timestamp, so "end equals start" can never be flaky
 const SAME_TIME = hoursFromNow(48);
 
 beforeEach(() => supabase.__insert.mockClear());
@@ -98,7 +97,6 @@ describe('POST /api/v1/events', () => {
     expect((await post({ ...valid(), title: 'a'.repeat(120) })).status).toBe(201);
   });
 
-  // Remove this test (or flip it to expect 400) if your validator rejects mixed-case categories
   test('category is case-insensitive', async () => {
     const res = await post({ ...valid(), category: 'TECH' });
     expect(res.status).toBe(201);
@@ -115,7 +113,6 @@ describe('POST /api/v1/events', () => {
     expect(res.status).toBe(400);
   });
 
-  // Assumes your route returns 500 on a database error; change the number if it returns something else
   test('database error -> 500, not a crash', async () => {
     supabase.__insert.mockImplementationOnce(() => ({
       select: () => ({ single: () => Promise.resolve({ data: null, error: { message: 'db down' } }) }),

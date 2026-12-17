@@ -1,13 +1,10 @@
-// API calls for the My Profile page (kept separate from lib/api.ts).
 import { API, ApiError, getToken } from '@/lib/api';
 
 export type Role = 'attendee' | 'organizer';
 
 export type ProfileStats = {
-  // attendee
   upcoming_rsvps?: number;
   past_attended?: number;
-  // organizer
   total_events?: number;
   total_rsvps?: number;
 };

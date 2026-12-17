@@ -1,8 +1,3 @@
-// Left / top cover panel on the login and signup pages.
-// Three event shapes with an illustration each. They stay in place and gently tilt.
-// Illustrations are inline SVG, so there are no image files to copy or break.
-// To use real photos instead, replace <Illustration ... /> with an <img src="..." />.
-
 type Kind = 'mic' | 'laptop' | 'music';
 
 type Shape = {
@@ -11,10 +6,10 @@ type Shape = {
   kind: Kind;
   bg: string;
   shape: 'flower' | 'square' | 'circle';
-  tilt: string; // how far it sways, in degrees
+  tilt: string;
   duration: string;
   delay: string;
-  base: string; // resting rotation, in degrees
+  base: string;
 };
 
 const SHAPES: Shape[] = [
@@ -61,7 +56,6 @@ function Illustration({ kind }: { kind: Kind }) {
   );
 }
 
-// Flower blob drawn as overlapping circles so it keeps the scalloped edge
 function Flower() {
   const petals = Array.from({ length: 8 }, (_, i) => {
     const a = (i * Math.PI) / 4;
@@ -83,7 +77,6 @@ export default function AuthCover() {
   return (
     <section className="relative flex flex-col justify-between gap-8 overflow-hidden bg-sun px-8 py-[clamp(1.5rem,5vh,3rem)] sm:px-14 lg:sticky lg:top-0 lg:h-screen lg:self-start">
       <div>
-        {/* Big wordmark: change the clamp(min, vh, max) values to resize */}
         <p className="anim-slide font-display text-[clamp(3rem,9vh,4.5rem)] font-extrabold leading-none tracking-tight">Gathr</p>
 
         <h1 className="anim-title mt-[clamp(1rem,5vh,3.5rem)] max-w-md font-display text-[clamp(2.25rem,7vh,3.75rem)] font-extrabold leading-[1.05] tracking-tight">
@@ -96,7 +89,6 @@ export default function AuthCover() {
         </p>
       </div>
 
-      {/* Shapes are up to 235px (original size) and shrink on short screens so the page fits */}
       <div className="flex items-center gap-[clamp(0.5rem,1.5vh,1rem)] [--s:min(235px,28vh,28vw)] lg:[--s:min(235px,28vh,14vw)]">
         {SHAPES.map((s, i) => (
           <div key={s.title} className="anim-pop shrink-0" style={{ animationDelay: `${0.3 + i * 0.15}s` }}>

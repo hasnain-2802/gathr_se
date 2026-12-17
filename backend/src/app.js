@@ -13,11 +13,10 @@ const allowedOrigins = [
 
 app.use(cors({
   origin: (origin, callback) => {
-    // allow requests with no origin (like mobile apps or curl) or if in allowed list
     if (!origin || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
-    return callback(null, true); // permissive for local dev
+    return callback(null, true);
   },
   credentials: true,
 }));

@@ -16,7 +16,6 @@ export default function DashboardPage() {
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // GTR-43: how often the RSVP numbers refresh on their own
   const LIVE_REFRESH_MS = 10_000;
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
@@ -24,8 +23,6 @@ export default function DashboardPage() {
     let ignore = false;
     const status = statusFilter === 'all' ? undefined : statusFilter;
 
-    // showSpinner = true for the first load / filter change.
-    // false = quiet background refresh (no flicker, keeps old numbers if it fails).
     function load(showSpinner: boolean) {
       if (showSpinner) {
         setLoading(true);
@@ -53,7 +50,6 @@ export default function DashboardPage() {
 
     load(true);
 
-    // Refresh every few seconds, and the moment the organizer returns to this tab
     const refreshIfVisible = () => {
       if (document.visibilityState === 'visible') load(false);
     };
@@ -86,7 +82,7 @@ export default function DashboardPage() {
     setCancellingId(eventId);
     setActionError(null);
 
-    try { 
+    try {
       await cancelEvent(eventId);
       markCancelledInState(eventId);
       setConfirmEventId(null);
@@ -105,7 +101,6 @@ export default function DashboardPage() {
     }
   };
 
-  // Combine and sort events
   const allEvents = useMemo(() => {
     const list: OrganizerEvent[] = [];
     if (data?.upcoming) list.push(...data.upcoming);
@@ -121,7 +116,14 @@ export default function DashboardPage() {
     );
   }, [allEvents, search]);
 
-  // Analytics stats matching PDF Page 9
+  const sections = useMemo(() => {
+    const ids = new Set(filteredEvents.map((e) => e.id));
+    return [
+      { key: 'upcoming', label: 'Upcoming', events: (data?.upcoming ?? []).filter((e) => ids.has(e.id)) },
+      { key: 'past', label: 'Past', events: (data?.past ?? []).filter((e) => ids.has(e.id)) },
+    ].filter((sec) => sec.events.length > 0);
+  }, [data, filteredEvents]);
+
   const stats = useMemo(() => {
     const total = allEvents.length;
     const totalRsvps = allEvents.reduce((acc, e) => acc + (e.rsvp_count || 0), 0);
@@ -160,7 +162,6 @@ export default function DashboardPage() {
       <Sidebar />
 
       <main className="relative z-0 min-w-0 flex-1 py-4 pr-4">
-        {/* Header with title and search */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <h1 className="anim-title font-display text-5xl font-extrabold tracking-tight">Organizer Dashboard</h1>
@@ -183,7 +184,6 @@ export default function DashboardPage() {
           </label>
         </div>
 
-        {/* Stat cards */}
         <div className="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
           {statCards.map((s, i) => (
             <div key={s.label} style={{ '--i': i } as React.CSSProperties} className={`anim-pop stagger card-hover rounded-[2rem] p-6 ${s.bg}`}>
@@ -204,7 +204,6 @@ export default function DashboardPage() {
         {!loading && !error && (
           <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_300px]">
             <div className="min-w-0 space-y-6">
-              {/* MY CREATED EVENTS */}
               <section className="anim-fade-up rounded-[2rem] bg-white p-6">
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-3">
@@ -263,8 +262,18 @@ export default function DashboardPage() {
                           <th className="min-w-[250px] pb-3 pl-4 pr-2 text-right font-bold tracking-wider">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-night/15">
-                        {filteredEvents.map((e) => {
+                      {sections.map((sec) => (
+                      <tbody key={sec.key} className="divide-y divide-night/15">
+                        <tr>
+                          <th
+                            colSpan={5}
+                            scope="colgroup"
+                            className="pb-2 pt-5 text-xs font-bold uppercase tracking-[0.15em] text-night/60"
+                          >
+                            {sec.label} ({sec.events.length})
+                          </th>
+                        </tr>
+                        {sec.events.map((e) => {
                           const isCancelled = e.status === 'cancelled';
                           return (
                             <tr key={e.id}>
@@ -285,7 +294,6 @@ export default function DashboardPage() {
                                 )}
                               </td>
                               <td className="min-w-[250px] whitespace-nowrap py-4 pl-4 pr-2 text-right">
-                                {/* GTR-44: full attendee list for this event */}
                                 <Link
                                   href={`/dashboard/events/${e.id}/registrations`}
                                   className="mr-4 text-xs font-bold underline"
@@ -338,12 +346,12 @@ export default function DashboardPage() {
                           );
                         })}
                       </tbody>
+                      ))}
                     </table>
                   </div>
                 )}
               </section>
 
-              {/* RSVPS PER EVENT */}
               <section className="anim-fade-up rounded-[2rem] bg-white p-6">
                 <h2 className="mb-5 text-xs font-bold uppercase tracking-[0.15em]">RSVPs per Event</h2>
 
@@ -370,7 +378,6 @@ export default function DashboardPage() {
               </section>
             </div>
 
-            {/* UPCOMING */}
             <section className="anim-fade-up h-fit rounded-[2rem] bg-white p-6">
               <h2 className="mb-5 text-xs font-bold uppercase tracking-[0.15em]">Upcoming</h2>
 

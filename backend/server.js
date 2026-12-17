@@ -1,4 +1,3 @@
-// Node 22+: prefer IPv4 so requests to Supabase do not time out
 require('dns').setDefaultResultOrder('ipv4first');
 require('net').setDefaultAutoSelectFamily(false);
 require('dotenv').config();

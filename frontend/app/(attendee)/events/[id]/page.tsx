@@ -1,16 +1,13 @@
 'use client';
 
-// Event detail page: full description, date/time, venue address, capacity, category.
 import { Suspense, use, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ApiError, fetchEvent } from '@/lib/api';
+import { ApiError, fetchEvent, fetchMe } from '@/lib/api';
 import type { OrganizerEvent } from '@/types/event';
 import RsvpButton from '@/components/attendee/RsvpButton';
 import Sidebar from '@/components/shared/Sidebar';
 import { CategoryIcon, capitalize, categoryBg } from '@/components/shared/CategoryStyle';
-import { supabase } from '@/lib/supabaseClient';
 
-// GET /events/:id also returns the organizer's name
 type EventDetail = OrganizerEvent & { organizer_name: string | null; image_url?: string | null };
 
 const fmtDate = (iso: string) =>
@@ -27,10 +24,17 @@ function EventDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const [role, setRole] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      const u = data?.user;
-      setRole((u?.app_metadata?.role as string) || (u?.user_metadata?.role as string) || null);
-    });
+    let ignore = false;
+    fetchMe()
+      .then((me) => {
+        if (!ignore) setRole(me.role);
+      })
+      .catch(() => {
+        if (!ignore) setRole(null);
+      });
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -72,7 +76,6 @@ function EventDetailContent({ params }: { params: Promise<{ id: string }> }) {
 
         {event && (
           <div className="mt-6 grid max-w-6xl gap-6 lg:grid-cols-[1fr_340px]">
-            {/* Left: banner, title, description */}
             <article className="anim-fade-up overflow-hidden rounded-[2rem] bg-white">
               <div className={`relative flex h-60 items-center justify-center overflow-hidden ${categoryBg(event.category)}`}>
                 <span className="absolute -left-10 bottom-[-60px] h-40 w-40 rounded-full bg-white/30" />
@@ -107,7 +110,6 @@ function EventDetailContent({ params }: { params: Promise<{ id: string }> }) {
               </div>
             </article>
 
-            {/* Right: details + RSVP */}
             <aside className="anim-pop h-fit rounded-[2rem] bg-sun p-6">
               <h2 className="text-xs font-bold uppercase tracking-[0.15em]">Event details</h2>
               <div className="mt-4 space-y-4 text-lg">
@@ -119,7 +121,7 @@ function EventDetailContent({ params }: { params: Promise<{ id: string }> }) {
                   {event.venue}
                   <span className="block text-sm text-night/70">{event.location}</span>
                 </p>
-                {role !== 'attendee' && <p>{event.capacity} seats</p>}
+                <p>Capacity: {event.capacity} seats</p>
               </div>
 
               <div className="mt-6">
@@ -141,7 +143,6 @@ function EventDetailContent({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-// Suspense boundary: Next.js 16 needs one around the component that reads the route params with use(params)
 export default function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Suspense

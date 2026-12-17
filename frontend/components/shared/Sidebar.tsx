@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -328,7 +327,7 @@ export default function Sidebar({
 
             localStorage.removeItem('access_token');
             localStorage.removeItem('gathr_token');
-            window.location.href = '/login';
+            window.location.assign(new URL('/login', window.location.origin));
           }}
           aria-label="Log out"
           className={`flex items-center gap-3 rounded-full py-3 text-sm font-medium hover:bg-oat ${

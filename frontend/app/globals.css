@@ -1,11 +1,10 @@
 @import "tailwindcss";
 
 @theme static {
-  /* Gathr design palette */
-  --color-night: #16151a;   /* text, buttons, borders */
-  --color-sun: #f6d64a;     /* yellow */
-  --color-oat: #fbf1de;     /* cream page background */
-  --color-sand: #ebe3cd;    /* tracks, inactive chips */
+  --color-night: #16151a;
+  --color-sun: #f6d64a;
+  --color-oat: #fbf1de;
+  --color-sand: #ebe3cd;
   --color-lilac: #c9b8f5;
   --color-blush: #f5a8cf;
   --color-powder: #b9d6f4;
@@ -30,12 +29,6 @@ body {
   font-family: var(--font-dm-sans), Arial, Helvetica, sans-serif;
 }
 
-
-/* ==========================================================
-   Gathr animations
-   ========================================================== */
-
-/* ---- Keyframes ---- */
 @keyframes page-in {
   from { opacity: 0; transform: translateY(18px); }
   to   { opacity: 1; transform: none; }
@@ -80,7 +73,6 @@ body {
   50% { border-color: transparent; }
 }
 
-/* ---- Utility classes (add to any element) ---- */
 .page-enter   { animation: page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .anim-title   { animation: title-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .anim-fade-up { animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
@@ -91,7 +83,6 @@ body {
 .anim-float   { animation: float 4s ease-in-out infinite; }
 .bar-grow     { transform-origin: left; animation: bar-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.3s backwards; }
 
-/* Typewriter: put on a single-line element, set --chars to its length */
 .typewriter {
   display: inline-block;
   overflow: hidden;
@@ -105,10 +96,8 @@ body {
 }
 @keyframes typing { from { width: 0; } }
 
-/* Stagger helper: style={{ '--i': index }} */
 .stagger { animation-delay: calc(var(--i, 0) * 70ms); }
 
-/* ---- Hover lift for cards ---- */
 .card-hover {
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
 }
@@ -117,7 +106,6 @@ body {
   box-shadow: 0 18px 40px rgba(22, 21, 26, 0.14);
 }
 
-/* ---- Buttons & pill links pop (applies everywhere, incl. components) ---- */
 button:not(:disabled),
 a[class*="rounded-full"] {
   transition:
@@ -137,7 +125,6 @@ a[class*="rounded-full"]:active {
   box-shadow: none;
 }
 
-/* ---- Smooth input focus ---- */
 input, select, textarea {
   transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
@@ -145,11 +132,9 @@ input:focus, textarea:focus {
   transform: scale(1.01);
 }
 
-/* ---- Table row hover ---- */
 tbody tr { transition: background-color 0.2s ease; }
 tbody tr:hover { background-color: rgba(246, 214, 74, 0.18); }
 
-/* ---- Respect people who prefer less motion ---- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -158,8 +143,6 @@ tbody tr:hover { background-color: rgba(246, 214, 74, 0.18); }
   }
 }
 
-
-/* ---- Tilt in place (auth cover shapes) ---- */
 @keyframes tilt-sway {
   0%, 100% { transform: rotate(calc(var(--base, 0deg) - var(--tilt, 6deg))); }
   50%      { transform: rotate(calc(var(--base, 0deg) + var(--tilt, 6deg))); }

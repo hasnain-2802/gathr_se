@@ -1,7 +1,5 @@
 'use client';
 
-// My Profile: account info, role / intent setting and RSVP stats.
-// Same page for attendees and organizers; the tiles and the role label change.
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
@@ -19,7 +17,6 @@ const INTENT_LABEL: Record<Role, string> = { attendee: 'Attend Events', organize
 const inputClass =
   'h-12 w-full rounded-2xl border-[1.5px] border-night bg-white px-4 text-sm outline-none read-only:text-night/60 focus:ring-2 focus:ring-lilac';
 
-// One row of the "Account info" card: label | value or editor | Edit / Change (or Save / Cancel)
 function FieldRow({
   label,
   actionLabel,
@@ -115,7 +112,7 @@ export default function ProfilePage() {
         if (!value) throw new Error('Please enter your name.');
         const saved = await updateProfile({ full_name: value });
         setProfile({ ...profile, full_name: saved.full_name ?? value });
-        window.dispatchEvent(new Event('gathr:profile-updated')); // refresh the sidebar name
+        window.dispatchEvent(new Event('gathr:profile-updated'));
         setNotice('Name updated.');
       } else if (editing === 'org') {
         const saved = await updateProfile({ organization_name: value });
@@ -146,8 +143,7 @@ export default function ProfilePage() {
           }
           await updateRole(next);
           await supabase.auth.refreshSession();
-          // Go to the home page of the new role so the sidebar and pages match it
-          window.location.href = next === 'organizer' ? '/dashboard' : '/events';
+          window.location.assign(new URL(next === 'organizer' ? '/dashboard' : '/events', window.location.origin));
           return;
         }
       }
@@ -209,7 +205,6 @@ export default function ProfilePage() {
 
         {profile && (
           <div className="mt-6 grid max-w-5xl gap-6 lg:grid-cols-[360px_1fr]">
-            {/* Left: avatar card + stat tiles */}
             <div>
               <section className="anim-fade-up rounded-[2rem] bg-lilac p-8 text-center">
                 <div className="mx-auto h-36 w-36 rounded-full bg-white" />
@@ -240,7 +235,6 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            {/* Right: account info */}
             <section className="anim-fade-up h-fit rounded-[2rem] bg-white p-8">
               <h2 className="mb-6 text-xs font-bold uppercase tracking-[0.15em]">Account info</h2>
 

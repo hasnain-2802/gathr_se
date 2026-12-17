@@ -7,15 +7,12 @@ import Sidebar from '@/components/shared/Sidebar';
 import { ApiError, fetchEventAttendees } from '@/lib/api';
 import type { AttendeeList } from '@/lib/api';
 
-// GTR-44: organizer sees everyone registered for one of their events.
-
 const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
 
 const longDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-// Stops spreadsheet programs from running a name like "=SUM(...)" as a formula
 function csvCell(value: string) {
   const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
   return `"${safe.replace(/"/g, '""')}"`;
@@ -182,7 +179,6 @@ function AttendeeRosterContent() {
   );
 }
 
-// Next.js (cacheComponents) needs runtime data to sit inside <Suspense>
 export default function AttendeeRosterPage() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-oat" />}>

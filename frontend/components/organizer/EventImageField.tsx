@@ -1,13 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 
-// Supabase Storage bucket that holds event images (must be created as a PUBLIC bucket).
 const BUCKET = 'event-images';
 const MAX_MB = 5;
 
-/** Uploads the file to Supabase Storage and returns its public URL. */
 export async function uploadEventImage(file: File): Promise<string> {
   const {
     data: { user },
@@ -34,17 +32,13 @@ export default function EventImageField({
   existingUrl?: string | null;
   onError?: (message: string) => void;
 }) {
-  const [preview, setPreview] = useState<string | null>(null);
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
 
   useEffect(() => {
-    if (!file) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
   function pick(f: File | undefined) {
     if (!f) return;

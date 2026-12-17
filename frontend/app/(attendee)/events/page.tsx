@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Sidebar from '@/components/shared/Sidebar';
 import { CategoryIcon, capitalize, categoryBg } from '@/components/shared/CategoryStyle';
+import { API, getToken } from '@/lib/api';
 
 type EventItem = {
   id: string;
@@ -13,14 +14,16 @@ type EventItem = {
   venue: string;
   location: string;
   capacity: number;
-  organizer_name?: string | null; // shown as "Hosted by" when the API sends it
-  image_url?: string | null; // cover photo chosen by the organizer
+  organizer_name?: string | null;
+  image_url?: string | null;
 };
 
-// Works whether NEXT_PUBLIC_API_URL is "http://localhost:5000" or ends in /api or /api/v1
-const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000')
-  .replace(/\/+$/, '')
-  .replace(/\/api(\/v1)?$/, '');
+function dayBounds(day: string) {
+  const start = new Date(`${day}T00:00:00`);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  return { from: start.toISOString(), to: end.toISOString() };
+}
 
 const RANGES = [
   { key: '', label: 'All' },
@@ -39,80 +42,91 @@ const formatDate = (iso: string) => {
 const selectClass =
   'h-11 cursor-pointer appearance-none rounded-full border-2 border-night bg-sand pl-5 pr-10 text-sm font-bold outline-none';
 
+async function fetchFeed(qs: string): Promise<{ data: EventItem[] } | { error: string }> {
+  const url = `${API}/events${qs ? `?${qs}` : ''}`;
+  try {
+    const token = getToken();
+    const res = await fetch(url, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    const json: { data?: EventItem[]; message?: string } | null = await res.json().catch(() => null);
+    if (!res.ok) {
+      return {
+        error: json?.message
+          ? `${json.message} (${res.status})`
+          : res.status === 404
+            ? `Feed endpoint not found (404) at ${url}`
+            : `Server returned ${res.status}`,
+      };
+    }
+    return { data: json?.data ?? [] };
+  } catch {
+    return { error: 'Could not reach the backend. Is it running on port 5000?' };
+  }
+}
+
 export default function ExploreEventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [range, setRange] = useState('');
   const [category, setCategory] = useState('');
   const [location, setLocation] = useState('');
   const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [day, setDay] = useState('');
   const [categoryOptions, setCategoryOptions] = useState<string[]>([]);
   const [locationOptions, setLocationOptions] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedQs, setLoadedQs] = useState<string | null>(null);
   const [error, setError] = useState('');
 
-  const load = useCallback(async (r: string, cat: string, loc: string) => {
-    setLoading(true);
-    setError('');
+  const qs = useMemo(() => {
     const params = new URLSearchParams();
-    if (r) params.set('range', r);
-    if (cat) params.set('category', cat);
-    if (loc) params.set('location', loc);
-    const qs = params.toString();
-    const url = `${API_URL}/api/v1/events${qs ? `?${qs}` : ''}`;
-
-    try {
-      const token = localStorage.getItem('access_token');
-      const res = await fetch(url, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-
-      let json: { data?: EventItem[]; message?: string } | null = null;
-      try {
-        json = await res.json();
-      } catch {
-        json = null;
-      }
-
-      if (!res.ok) {
-        setError(
-          json?.message
-            ? `${json.message} (${res.status})`
-            : res.status === 404
-              ? `Feed endpoint not found (404) at ${url}`
-              : `Server returned ${res.status}`,
-        );
-        setEvents([]);
-        return;
-      }
-
-      const data = json?.data ?? [];
-      setEvents(data);
-      setCategoryOptions((prev) => Array.from(new Set([...prev, ...data.map((e) => e.category)])).sort());
-      setLocationOptions((prev) => Array.from(new Set([...prev, ...data.map((e) => e.location)])).sort());
-    } catch {
-      setError('Could not reach the backend. Is it running on port 5000?');
-      setEvents([]);
-    } finally {
-      setLoading(false);
+    if (range) params.set('range', range);
+    if (category) params.set('category', category);
+    if (location) params.set('location', location);
+    if (query) params.set('q', query);
+    if (day) {
+      const { from, to } = dayBounds(day);
+      params.set('from', from);
+      params.set('to', to);
     }
-  }, []);
+    return params.toString();
+  }, [range, category, location, query, day]);
+
+  const loading = loadedQs !== qs;
 
   useEffect(() => {
-    load(range, category, location);
-  }, [load, range, category, location]);
+    const t = setTimeout(() => setQuery(search.trim()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return events;
-    return events.filter((e) => e.title.toLowerCase().includes(q) || e.venue.toLowerCase().includes(q));
-  }, [events, search]);
+  useEffect(() => {
+    let ignore = false;
+    fetchFeed(qs).then((result) => {
+      if (ignore) return;
+      if ('error' in result) {
+        setError(result.error);
+        setEvents([]);
+      } else {
+        const data = result.data;
+        setError('');
+        setEvents(data);
+        setCategoryOptions((prev) => Array.from(new Set([...prev, ...data.map((e) => e.category)])).sort());
+        setLocationOptions((prev) => Array.from(new Set([...prev, ...data.map((e) => e.location)])).sort());
+      }
+      setLoadedQs(qs);
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [qs]);
+
+  const visible = events;
 
   return (
     <div className="flex min-h-screen gap-6 bg-oat p-4 font-sans text-night">
       <Sidebar active="explore" />
 
       <main className="min-w-0 flex-1 py-4 pr-4">
-        {/* Heading + search */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <h1 className="anim-title font-display text-5xl font-extrabold tracking-tight">Explore City Events</h1>
@@ -134,7 +148,6 @@ export default function ExploreEventsPage() {
           </label>
         </div>
 
-        {/* Filters */}
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
           <span className="text-sm font-bold">Date:</span>
           <div className="flex rounded-full bg-white p-1">
@@ -142,15 +155,37 @@ export default function ExploreEventsPage() {
               <button
                 key={r.key}
                 type="button"
-                onClick={() => setRange(r.key)}
+                onClick={() => {
+                  setRange(r.key);
+                  setDay('');
+                }}
                 className={`rounded-full px-5 py-2 text-sm font-bold transition ${
-                  range === r.key ? 'bg-night text-white' : 'text-night'
+                  range === r.key && !day ? 'bg-night text-white' : 'text-night'
                 }`}
               >
                 {r.label}
               </button>
             ))}
           </div>
+
+          <label className="flex items-center gap-2">
+            <span className="sr-only">On a specific date</span>
+            <input
+              type="date"
+              value={day}
+              onChange={(e) => {
+                setDay(e.target.value);
+                setRange('');
+              }}
+              aria-label="Events on a specific date"
+              className="h-11 rounded-full border-2 border-night bg-sand px-4 text-sm font-bold outline-none"
+            />
+            {day && (
+              <button type="button" onClick={() => setDay('')} className="text-xs font-bold underline">
+                Clear
+              </button>
+            )}
+          </label>
 
           <span className="text-sm font-bold">Category:</span>
           <div className="relative">
@@ -188,7 +223,6 @@ export default function ExploreEventsPage() {
         {error && <p className="anim-shake mt-6 text-red-600">{error}</p>}
         {!loading && !error && visible.length === 0 && <p className="mt-6">No upcoming events found.</p>}
 
-        {/* Cards */}
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((ev, i) => (
             <article

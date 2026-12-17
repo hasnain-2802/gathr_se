@@ -45,7 +45,6 @@ export default function CreateEventPage() {
     setError('');
     setSuccess('');
 
-    // Local (Pakistan) time -> UTC ISO strings for the API
     const start = new Date(`${form.date}T${form.startTime}`);
     const end = new Date(`${form.date}T${form.endTime}`);
     if (isNaN(start.getTime()) || isNaN(end.getTime())) return setError('Pick a valid date and times');
@@ -57,7 +56,6 @@ export default function CreateEventPage() {
 
     setLoading(true);
     try {
-      // Upload the cover image first (if one was picked) and send its public URL with the event
       const image_url = imageFile ? await uploadEventImage(imageFile) : undefined;
       const res = await fetch(`${API}/events`, {
         method: 'POST',

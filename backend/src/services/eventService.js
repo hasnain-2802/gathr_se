@@ -1,12 +1,10 @@
 const supabase = require('../lib/supabase');
 const { HttpError } = require('../utils/httpError');
+const CATEGORIES = require('../constants/categories');
 
 const EVENT_COLUMNS =
   'id, organizer_id, title, description, start_time, end_time, venue, location, capacity, category, status, created_at, image_url';
 
-/**
- * Fetch a single event by ID. Returns null if not found.
- */
 async function getEventById(eventId) {
   const { data, error } = await supabase
     .from('events')
@@ -18,9 +16,6 @@ async function getEventById(eventId) {
   return data;
 }
 
-/**
- * Count confirmed RSVPs for a given event.
- */
 async function getConfirmedRsvpCount(eventId) {
   const { count, error } = await supabase
     .from('rsvps')
@@ -32,35 +27,33 @@ async function getConfirmedRsvpCount(eventId) {
   return count ?? 0;
 }
 
-/**
- * GTR-23: Update an event.
- * GTR-24: The UPDATE touches the existing row — RSVPs reference event.id via FK and are never deleted.
- *
- * Business rules:
- *  - 404 if event does not exist
- *  - 403 if the caller is not the organizer who owns the event
- *  - 409 if the event is cancelled (cannot edit a cancelled event)
- *  - 400 if new capacity < current confirmed RSVP count
- *  - Validation mirrors create-event rules (title ≤ 120 chars, end > start, capacity > 0, etc.)
- */
+async function hasConfirmedRsvp(eventId, attendeeId) {
+  const { data, error } = await supabase
+    .from('rsvps')
+    .select('id')
+    .eq('event_id', eventId)
+    .eq('attendee_id', attendeeId)
+    .eq('status', 'confirmed')
+    .maybeSingle();
+
+  if (error) throw error;
+  return Boolean(data);
+}
+
 async function updateEvent(eventId, organizerId, updates) {
-  // 1. Fetch the existing event
   const event = await getEventById(eventId);
   if (!event) {
     throw new HttpError(404, 'Event not found');
   }
 
-  // 2. Ownership check
   if (event.organizer_id !== organizerId) {
     throw new HttpError(403, 'You can only edit your own events');
   }
 
-  // 3. Cannot edit a cancelled event
   if (event.status === 'cancelled') {
     throw new HttpError(409, 'Cannot edit a cancelled event');
   }
 
-  // 4. Build the patch — only include fields that were sent
   const patch = {};
   const allowed = ['title', 'description', 'start_time', 'end_time', 'venue', 'location', 'capacity', 'category', 'image_url'];
 
@@ -74,9 +67,6 @@ async function updateEvent(eventId, organizerId, updates) {
     throw new HttpError(400, 'No valid fields to update');
   }
 
-  // 5. Validate individual fields
-
-  // Title: required string, ≤ 120 characters (matches DB constraint)
   if (patch.title !== undefined) {
     if (typeof patch.title !== 'string' || patch.title.trim().length === 0) {
       throw new HttpError(400, 'Title is required');
@@ -87,7 +77,6 @@ async function updateEvent(eventId, organizerId, updates) {
     patch.title = patch.title.trim();
   }
 
-  // Description: required string
   if (patch.description !== undefined) {
     if (typeof patch.description !== 'string' || patch.description.trim().length === 0) {
       throw new HttpError(400, 'Description is required');
@@ -95,7 +84,6 @@ async function updateEvent(eventId, organizerId, updates) {
     patch.description = patch.description.trim();
   }
 
-  // Venue: required string
   if (patch.venue !== undefined) {
     if (typeof patch.venue !== 'string' || patch.venue.trim().length === 0) {
       throw new HttpError(400, 'Venue is required');
@@ -103,7 +91,6 @@ async function updateEvent(eventId, organizerId, updates) {
     patch.venue = patch.venue.trim();
   }
 
-  // Location: required string
   if (patch.location !== undefined) {
     if (typeof patch.location !== 'string' || patch.location.trim().length === 0) {
       throw new HttpError(400, 'Location is required');
@@ -111,15 +98,16 @@ async function updateEvent(eventId, organizerId, updates) {
     patch.location = patch.location.trim();
   }
 
-  // Category: required string
   if (patch.category !== undefined) {
     if (typeof patch.category !== 'string' || patch.category.trim().length === 0) {
       throw new HttpError(400, 'Category is required');
     }
-    patch.category = patch.category.trim();
+    patch.category = patch.category.trim().toLowerCase();
+    if (!CATEGORIES.includes(patch.category)) {
+      throw new HttpError(400, `Category must be one of: ${CATEGORIES.join(', ')}`);
+    }
   }
 
-  // Image: optional http(s) URL, or null to clear it
   if (patch.image_url !== undefined && patch.image_url !== null) {
     let ok = false;
     try {
@@ -130,7 +118,6 @@ async function updateEvent(eventId, organizerId, updates) {
     patch.image_url = String(patch.image_url).trim();
   }
 
-  // Capacity: positive integer
   if (patch.capacity !== undefined) {
     const cap = Number(patch.capacity);
     if (!Number.isInteger(cap) || cap <= 0) {
@@ -139,7 +126,6 @@ async function updateEvent(eventId, organizerId, updates) {
     patch.capacity = cap;
   }
 
-  // Dates: must be valid ISO strings
   if (patch.start_time !== undefined) {
     if (isNaN(Date.parse(patch.start_time))) {
       throw new HttpError(400, 'start_time must be a valid date');
@@ -151,14 +137,12 @@ async function updateEvent(eventId, organizerId, updates) {
     }
   }
 
-  // end_time > start_time — use the patched values, falling back to existing
   const finalStart = new Date(patch.start_time ?? event.start_time);
   const finalEnd = new Date(patch.end_time ?? event.end_time);
   if (finalEnd <= finalStart) {
     throw new HttpError(400, 'end_time must be after start_time');
   }
 
-  // 6. Capacity cannot drop below confirmed RSVP count (GTR-24 protection)
   if (patch.capacity !== undefined) {
     const confirmedCount = await getConfirmedRsvpCount(eventId);
     if (patch.capacity < confirmedCount) {
@@ -169,8 +153,6 @@ async function updateEvent(eventId, organizerId, updates) {
     }
   }
 
-  // 7. Perform the update — this is an UPDATE on the existing row.
-  //    RSVPs reference events.id via FK and are untouched (GTR-24).
   const { data, error } = await supabase
     .from('events')
     .update(patch)
@@ -181,10 +163,7 @@ async function updateEvent(eventId, organizerId, updates) {
   if (error) throw error;
   return data;
 }
-/**
- * GTR-48: Soft-cancel an event by setting status = 'cancelled'.
- * Never deletes the event row so existing RSVP records remain intact.
- */
+
 async function cancelEvent(eventId, organizerId) {
   const event = await getEventById(eventId);
   if (!event) {
@@ -210,5 +189,4 @@ async function cancelEvent(eventId, organizerId) {
   return data;
 }
 
-
-module.exports = { getEventById, getConfirmedRsvpCount, updateEvent ,cancelEvent};
+module.exports = { getEventById, getConfirmedRsvpCount, hasConfirmedRsvp, updateEvent, cancelEvent };
