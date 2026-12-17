@@ -1,4 +1,3 @@
-// GTR-44: GET /api/v1/events/:id/attendees
 jest.mock('../src/lib/supabase', () => {
   const users = {
     'org-token': { id: 'org-1', app_metadata: { role: 'organizer' } },
@@ -65,7 +64,6 @@ describe('GET /api/v1/events/:id/attendees', () => {
       rsvp_id: 'r1', attendee_id: 'a1', full_name: 'Sarah Ahmed',
       email: 'sarah@example.com', rsvp_date: '2026-11-02T10:00:00Z', status: 'confirmed',
     });
-    // only confirmed RSVPs for this event are requested
     expect(supabase.__calls).toContainEqual(['rsvps', 'status', 'confirmed']);
     expect(supabase.__calls).toContainEqual(['rsvps', 'event_id', ID]);
   });

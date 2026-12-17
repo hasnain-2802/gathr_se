@@ -4,11 +4,9 @@ jest.mock('../src/lib/supabase', () => {
     'att-token': { id: 'att-1', app_metadata: { role: 'attendee' } },
   };
 
-  // Chainable query builder: every method returns the builder,
-  // and awaiting the builder resolves to the current result.
   let result = { data: [], error: null };
   const builder = {};
-  ['select', 'eq', 'gte', 'lte', 'ilike', 'or', 'order', 'limit'].forEach((m) => {
+  ['select', 'eq', 'gte', 'lte', 'lt', 'ilike', 'or', 'order', 'limit'].forEach((m) => {
     builder[m] = jest.fn(() => builder);
   });
   builder.then = (resolve, reject) => Promise.resolve(result).then(resolve, reject);
@@ -64,7 +62,6 @@ describe('GET /api/v1/events (discovery feed)', () => {
     expect(b.gte).toHaveBeenCalledWith('start_time', expect.any(String));
     expect(b.order).toHaveBeenCalledWith('start_time', { ascending: true });
 
-    // the "future" cut-off is roughly now
     const cutoff = new Date(b.gte.mock.calls[0][1]).getTime();
     expect(Math.abs(cutoff - Date.now())).toBeLessThan(5000);
   });
@@ -137,6 +134,21 @@ describe('GET /api/v1/events (discovery feed)', () => {
     expect(supabase.__builder.or).toHaveBeenCalledWith(
       'title.ilike.%\\%a b  %,description.ilike.%\\%a b  %,venue.ilike.%\\%a b  %,location.ilike.%\\%a b  %'
     );
+  });
+
+  test('specific date (?from=&to=) limits start_time to that day', async () => {
+    const from = '2026-12-20T00:00:00.000Z';
+    const to = '2026-12-21T00:00:00.000Z';
+    const res = await get(`?from=${from}&to=${to}`);
+    expect(res.status).toBe(200);
+    expect(supabase.__builder.gte).toHaveBeenCalledWith('start_time', from);
+    expect(supabase.__builder.lt).toHaveBeenCalledWith('start_time', to);
+    expect(supabase.__builder.eq).toHaveBeenCalledWith('status', 'active');
+  });
+
+  test('invalid date filter -> 400', async () => {
+    expect((await get('?from=not-a-date')).status).toBe(400);
+    expect((await get('?to=2026-13-45')).status).toBe(400);
   });
 
   test('database error -> 500, not a crash', async () => {

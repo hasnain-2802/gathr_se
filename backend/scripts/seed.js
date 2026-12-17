@@ -3,8 +3,6 @@ require('net').setDefaultAutoSelectFamily(false);
 require('dotenv').config();
 const { createClient } = require('@supabase/supabase-js');
 
-// ---------- network retry ----------
-// Retries failed connections (timeouts) instead of crashing the whole seed
 async function retryFetch(url, options, attempt = 1) {
   try {
     return await fetch(url, options);
@@ -33,7 +31,6 @@ const supabase = createClient(
 const PASSWORD = 'Password123!';
 const WITH_LOAD_USERS = process.argv.includes('--load');
 
-// ---------- helpers ----------
 function must(result, label) {
   if (result.error) {
     console.error(`Failed: ${label}`);
@@ -42,7 +39,6 @@ function must(result, label) {
   return result.data;
 }
 
-// A date relative to now, at a given hour (local time)
 function when(daysFromNow, hour, durationHours = 2) {
   const start = new Date();
   start.setDate(start.getDate() + daysFromNow);
@@ -61,7 +57,6 @@ async function getOrCreateUser({ email, full_name, role }) {
   });
   if (!created.error) return created.data.user.id;
 
-  // User already exists (from an earlier run): find them
   const list = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (list.error) throw list.error;
   const found = list.data.users.find((u) => u.email === email);
@@ -69,11 +64,9 @@ async function getOrCreateUser({ email, full_name, role }) {
   return found.id;
 }
 
-// ---------- people ----------
 const organizers = [
   { email: 'organizer1@example.com', full_name: 'Hamza Rauf', role: 'organizer', organization_name: 'Karachi Arts Society' },
   { email: 'organizer2@example.com', full_name: 'Nida Farooq', role: 'organizer', organization_name: 'IBA Tech Club' },
-  // Organizer with zero events, for the empty dashboard test
   { email: 'organizer3@example.com', full_name: 'Imran Qureshi', role: 'organizer', organization_name: 'New Org (no events)' },
 ];
 
@@ -85,7 +78,6 @@ const attendees = [
   { email: 'zainab@example.com', full_name: 'Zainab Ali', role: 'attendee' },
 ];
 
-// ---------- main ----------
 async function main() {
   console.log('Creating users...');
   const ids = {};
@@ -107,8 +99,6 @@ async function main() {
     console.log(`  ok: ${p.email}`);
   }
 
-  // Optional: 25 extra attendees for the concurrency test
-  // Run with:  node scripts/seed.js --load
   if (WITH_LOAD_USERS) {
     console.log('Creating 25 load-test attendees...');
     for (let i = 1; i <= 25; i++) {
@@ -149,7 +139,6 @@ async function main() {
     { organizer_id: org2, title: 'Past Photography Walk', description: 'A walk that already took place.', venue: 'Old City', location: 'Saddar', capacity: 20, category: 'workshops', ...when(-3, 9, 3) },
   ];
 
-  // 30 filler future events, so the feed has 30+ active events in total
   const FILLER_COUNT = 30;
   const categories = ['music', 'sports', 'workshops', 'food', 'tech'];
   const locations = ['Clifton', 'DHA', 'Gulshan', 'Bahria Town', 'Saddar'];
@@ -184,31 +173,26 @@ async function main() {
   });
 
   const rsvps = [
-    // Attendee A: active RSVP, RSVP on a cancelled event, and a self-cancelled RSVP
     rsvp('alice@example.com', 'Qawali Night'),
     rsvp('alice@example.com', 'Web Dev Workshop'),
     rsvp('alice@example.com', 'Football Meetup', 'cancelled'),
-    // Attendee B (bilal) deliberately has none
 
-    // Other attendees
     rsvp('sara@example.com', 'Qawali Night'),
     rsvp('omar@example.com', 'Qawali Night'),
     rsvp('zainab@example.com', 'Football Meetup'),
     rsvp('sara@example.com', 'Web Dev Workshop'),
 
-    // Full event: capacity 3, three confirmed RSVPs
     rsvp('sara@example.com', 'Sold Out Comedy Night'),
     rsvp('omar@example.com', 'Sold Out Comedy Night'),
     rsvp('zainab@example.com', 'Sold Out Comedy Night'),
 
-    // Past events
     rsvp('sara@example.com', 'Past Cricket Match'),
     rsvp('omar@example.com', 'Past Cricket Match'),
     rsvp('zainab@example.com', 'Past Photography Walk'),
   ];
   must(await supabase.from('rsvps').insert(rsvps), 'insert rsvps');
 
-  const activeUpcoming = filler.length + 3; // 30 filler + Qawali, Football, Sold Out
+  const activeUpcoming = filler.length + 3;
   console.log('\nSeed complete.');
   console.log(`  Users:  ${organizers.length} organizers, ${attendees.length} attendees${WITH_LOAD_USERS ? ' + 25 load users' : ''}`);
   console.log(`  Events: ${inserted.length} total (${activeUpcoming} active upcoming, 1 cancelled, 2 past, 1 of the active ones is full)`);

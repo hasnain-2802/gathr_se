@@ -1,4 +1,3 @@
-cat > database/schema.sql << 'EOF'
 create table profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
@@ -37,8 +36,8 @@ create index idx_events_organizer on events(organizer_id);
 create index idx_events_start on events(start_time);
 create index idx_rsvps_event on rsvps(event_id);
 create index idx_rsvps_attendee on rsvps(attendee_id);
+create index idx_rsvps_event_status on rsvps(event_id, status);
 
 alter table profiles enable row level security;
 alter table events enable row level security;
 alter table rsvps enable row level security;
-EOF

@@ -1,11 +1,16 @@
 const supabase = require('../lib/supabase');
 const { validateEvent } = require('../validators/eventValidator');
 const { HttpError } = require('../utils/httpError');
-const { updateEvent, getEventById, getConfirmedRsvpCount,cancelEvent } = require('../services/eventService');
+const {
+  updateEvent,
+  getEventById,
+  getConfirmedRsvpCount,
+  hasConfirmedRsvp,
+  cancelEvent,
+} = require('../services/eventService');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// GET /api/v1/events/:id
 async function getEvent(req, res) {
   const { id } = req.params;
   if (!UUID_RE.test(id)) {
@@ -17,14 +22,13 @@ async function getEvent(req, res) {
     throw new HttpError(404, 'Event not found');
   }
 
-  // Cancelled events are only visible to the organizer who owns them
   if (event.status === 'cancelled' && event.organizer_id !== req.user.id) {
-    throw new HttpError(404, 'Event not found');
+    const hadRsvp = await hasConfirmedRsvp(id, req.user.id);
+    if (!hadRsvp) throw new HttpError(404, 'Event not found');
   }
 
   const rsvpCount = await getConfirmedRsvpCount(id);
 
-  // "Hosted by": organization name if set, otherwise the organizer's name
   const { data: organizer } = await supabase
     .from('profiles')
     .select('full_name, organization_name')
@@ -40,7 +44,6 @@ async function getEvent(req, res) {
   });
 }
 
-// PUT /api/v1/events/:id  (GTR-23 / GTR-24)
 async function editEvent(req, res) {
   const { id } = req.params;
   if (!UUID_RE.test(id)) {
@@ -51,7 +54,6 @@ async function editEvent(req, res) {
   res.json({ data: updated });
 }
 
-// POST /api/v1/events
 async function createEvent(req, res) {
   const errors = validateEvent(req.body);
   if (errors.length) {
@@ -62,7 +64,7 @@ async function createEvent(req, res) {
   const { data, error } = await supabase
     .from('events')
     .insert({
-      organizer_id: req.user.id, // from the token, never from the body
+      organizer_id: req.user.id,
       title: b.title.trim(),
       description: b.description.trim(),
       start_time: new Date(b.start_time).toISOString(),
@@ -72,6 +74,7 @@ async function createEvent(req, res) {
       capacity: b.capacity,
       category: b.category.trim().toLowerCase(),
       status: 'active',
+      image_url: typeof b.image_url === 'string' && b.image_url.trim() ? b.image_url.trim() : null,
     })
     .select()
     .single();
@@ -83,7 +86,6 @@ async function createEvent(req, res) {
   return res.status(201).json({ data });
 }
 
-// Upper date limit for the Today / Week / Month filter
 function rangeEnd(range) {
   const now = new Date();
   if (range === 'today') {
@@ -96,11 +98,19 @@ function rangeEnd(range) {
   return null;
 }
 
-// GET /api/v1/events  (discovery feed)
-// Only active events that start in the future, soonest first.
-// Optional filters: ?category=tech  ?location=clifton  ?range=today|week|month  ?q=keyword
+function isoParam(v) {
+  if (typeof v !== 'string' || !v.trim()) return null;
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? null : d;
+}
+
 async function listEvents(req, res) {
   const { category, location, range, q } = req.query;
+  const from = isoParam(req.query.from);
+  const to = isoParam(req.query.to);
+  if ((req.query.from && !from) || (req.query.to && !to)) {
+    throw new HttpError(400, 'from and to must be valid ISO-8601 dates');
+  }
 
   let query = supabase
     .from('events')
@@ -112,24 +122,24 @@ async function listEvents(req, res) {
 
   const end = rangeEnd(range);
   if (end) query = query.lte('start_time', end.toISOString());
+  if (from) query = query.gte('start_time', from.toISOString());
+  if (to) query = query.lt('start_time', to.toISOString());
 
   if (typeof category === 'string' && category.trim()) {
     query = query.eq('category', category.trim().toLowerCase());
   }
 
   if (typeof location === 'string' && location.trim()) {
-    // escape % and _ so they are matched literally
     const safe = location.trim().replace(/[%_]/g, (c) => `\\${c}`);
     query = query.ilike('location', `%${safe}%`);
   }
 
-  // Keyword search across title, description, venue and location
   if (typeof q === 'string' && q.trim()) {
     const term = q
       .trim()
       .slice(0, 100)
-      .replace(/[%_\\]/g, (c) => `\\${c}`) // match % and _ literally
-      .replace(/[,()]/g, ' ');             // these would break the .or() filter syntax
+      .replace(/[%_\\]/g, (c) => `\\${c}`)
+      .replace(/[,()]/g, ' ');
     query = query.or(
       `title.ilike.%${term}%,description.ilike.%${term}%,venue.ilike.%${term}%,location.ilike.%${term}%`
     );
@@ -143,7 +153,6 @@ async function listEvents(req, res) {
   }
   return res.status(200).json({ data });
 }
-// PATCH /api/v1/events/:id/cancel  (GTR-48 / GTR-25)
 async function cancelEventHandler(req, res) {
   const { id } = req.params;
   if (!UUID_RE.test(id)) {

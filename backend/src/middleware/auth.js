@@ -2,9 +2,7 @@ const supabase = require('../lib/supabase');
 const { HttpError } = require('../utils/httpError');
 const asyncHandler = require('../utils/asyncHandler');
 
-// 1. Who is calling? Verifies the Bearer token with Supabase Auth.
 const verifyToken = asyncHandler(async (req, res, next) => {
-  // Already verified earlier in this request (global guard in routes/index.js)
   if (req.user) return next();
 
   const header = req.headers.authorization || '';
@@ -16,8 +14,6 @@ const verifyToken = asyncHandler(async (req, res, next) => {
 
   const user = data.user;
 
-  // Both sources are server-controlled: app_metadata (admin API only) and profiles
-  // (RLS blocks client writes). Never user_metadata, the body or a header.
   let role = user.app_metadata && user.app_metadata.role;
   if (!role) {
     const { data: profile } = await supabase
@@ -29,7 +25,6 @@ const verifyToken = asyncHandler(async (req, res, next) => {
   next();
 });
 
-// 2. Is this role allowed? Use after verifyToken.
 function requireRole(...allowed) {
   return (req, res, next) => {
     if (!req.user) return next(new HttpError(401, 'Missing or invalid token'));
@@ -42,7 +37,7 @@ function requireRole(...allowed) {
 
 module.exports = {
   verifyToken,
-  requireAuth: verifyToken, // alias for teammate's routes
+  requireAuth: verifyToken,
   requireRole,
   requireOrganizer: requireRole('organizer'),
   requireAttendee: requireRole('attendee'),
