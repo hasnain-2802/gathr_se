@@ -61,6 +61,19 @@ frontend/   Next.js app (app/(auth), app/(attendee), app/(organizer), app/profil
    npm run dev                   # http://localhost:3000
    ```
 
+## Build and run for production
+
+The backend is plain Node.js and needs no build step.
+
+```bash
+cd backend
+npm start                 # node server.js, http://localhost:5000/api/v1
+
+cd frontend
+npm run build             # compiles the Next.js app into .next/
+npm start                 # serves the built app on http://localhost:3000
+```
+
 ## Sample accounts
 After `npm run seed`, every account uses the password `Password123!`.
 
