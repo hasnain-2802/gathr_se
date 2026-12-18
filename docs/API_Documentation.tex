@@ -1,0 +1,536 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1.1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+
+\definecolor{boxbg}{gray}{0.96}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist[itemize]{topsep=2pt,itemsep=2pt}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{1em}{\MakeUppercase}
+
+\newtcblisting{codebox}{listing only, colback=boxbg, colframe=black!70, boxrule=0.4pt,
+  sharp corners, left=4pt, right=4pt, top=0pt, bottom=0pt, before skip=4pt, after skip=6pt,
+  listing options={basicstyle=\ttfamily\small, breaklines=true, columns=fullflexible,
+  keepspaces=true, upquote=true}}
+\sloppy
+
+\newcommand{\access}[1]{\textbf{Access:} #1\par}
+\newcommand{\req}{\textbf{REQUEST}\par}
+\newcommand{\res}{\textbf{RESPONSE}\par}
+\newcommand{\code}[2]{\textbf{#1} -- #2\\}
+\newcommand{\f}[1]{\texttt{#1}}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries API Reference}\\[4pt]
+  {\Large Gathr API}
+\end{center}
+\vspace{1em}
+
+\textbf{API Version:} 1.0.0
+
+This is the Gathr Client API. Gathr is a web app where event organizers create and manage events
+and attendees find events and RSVP to them.
+
+\textbf{PROJECT:} Gathr -- Discover and Manage Events Across the City
+
+\textbf{TEAM:} BigTech: Yusra Sheraz (31559), Fatima Arif (31585), Hasnain Abbas (31593), Hiba Faisal (30615)
+
+\textbf{BASE URL:} \texttt{http://localhost:5000/api/v1}
+
+\subsection*{Security and Authentication}
+
+Every request except \f{GET /health} must send the access token in the header:
+
+\begin{codebox}
+Authorization: Bearer <access_token>
+\end{codebox}
+
+The token is issued by Supabase Auth when the user signs up or logs in. Each user has one role,
+attendee or organizer, saved with the account. The backend verifies the token with Supabase on every
+request and reads the role from the account (\f{app\_metadata}, or the \f{profiles} table); it ignores any
+role sent by the client. Organizer routes use one shared check, attendee routes use another, and routes
+that touch a specific event also check that the event belongs to the organizer making the request.
+
+% ---------------------------------------------------------------
+\section{Auth}
+
+Sign up, log in and log out go straight to Supabase Auth from the frontend
+(\f{@supabase/supabase-js}); they are not routes on this API. The backend only verifies the
+resulting token.
+
+\subsection{Sign up -- \f{supabase.auth.signUp}}
+
+\access{Public}
+
+One signup screen for both roles. A database trigger (\f{database/signup\_trigger.sql}) creates the
+user's row in \f{profiles}; it rejects the signup if the name is empty or the role is missing or invalid.
+
+\req
+\begin{itemize}
+  \item \f{email}* string (valid email format)
+  \item \f{password}* string (minimum 8 characters)
+  \item \f{options.data.full\_name}* string
+  \item \f{options.data.role}* enum: attendee, organizer
+  \item \f{options.data.organization\_name} string (optional, organizers only)
+\end{itemize}
+
+\res
+Supabase returns the user and a session with \f{access\_token}. The frontend stores the token and
+sends attendees to \f{/events} and organizers to \f{/dashboard}. If the email is already registered,
+the signup page shows ``This email is already registered.''
+
+\subsection{Log in -- \f{supabase.auth.signInWithPassword}}
+
+\access{Public}
+
+\req
+\begin{itemize}
+  \item \f{email}* string
+  \item \f{password}* string
+\end{itemize}
+
+\res
+On success the frontend stores the session token, calls \f{GET /me} to get the role from the server,
+and redirects to the role's home page. Wrong credentials show ``Invalid email or password''.
+
+\subsection{Log out -- \f{supabase.auth.signOut}}
+
+\access{Logged-in user}
+
+Ends the session on the Supabase server and removes the stored token. The old token is rejected by
+the API afterwards, so the user must log in again.
+
+\subsection{GET /me -- Who am I}
+
+\access{Any logged-in user}
+
+Returns the identity and role the server reads from the token.
+
+\textbf{REQUEST:} No request body.
+
+\res
+\code{200}{Current user}
+\begin{codebox}
+data { id string, email string, role string }
+\end{codebox}
+\code{401}{Unauthorized}
+
+% ---------------------------------------------------------------
+\section{Events -- Browsing}
+
+\subsection{GET /events -- Get the event feed}
+
+\access{Any logged-in user}
+
+Returns active events that have not started yet, soonest first (up to 100). Cancelled events are left out.
+
+\textbf{QUERY PARAMETERS}
+\begin{itemize}
+  \item \f{q} string (searches title, description, venue and location)
+  \item \f{category} string
+  \item \f{location} string (partial, case-insensitive match)
+  \item \f{range} enum: today, week, month
+  \item \f{from} string (ISO-8601, events starting at or after this time)
+  \item \f{to} string (ISO-8601, events starting before this time)
+\end{itemize}
+
+The frontend's date picker sends \f{from} and \f{to} as the start and end of the chosen day in the
+attendee's own timezone.
+
+\textbf{REQUEST:} No request body.
+
+\res
+\code{200}{List of events}
+\begin{codebox}
+data [ Event ]
+\end{codebox}
+\code{400}{Input error (for example \f{from} or \f{to} is not a valid date)}
+\code{401}{Unauthorized}
+
+\subsection{GET /events/\{eventId\} -- Get one event}
+
+\access{Any logged-in user}
+
+A cancelled event can only be opened by attendees who already RSVP'd to it, \textbf{or by the organizer
+who owns it}. For anyone else it returns 404.
+
+\textbf{PATH PARAMETERS:} \f{eventId}* string (UUID)
+
+\textbf{REQUEST:} No request body.
+
+\res
+\code{200}{Event details}
+\begin{codebox}
+data {
+  Event
+  rsvp_count integer
+  organizer_name string (organization name, or the organizer's name)
+}
+\end{codebox}
+\code{400}{Invalid event ID}
+\code{401}{Unauthorized}
+\code{404}{Event not found}
+
+% ---------------------------------------------------------------
+\section{Events -- Organizer}
+
+\subsection{POST /events -- Create an event}
+
+\access{Organizer}
+
+\req
+\begin{itemize}
+  \item \f{title}* string (max 120 characters)
+  \item \f{description}* string
+  \item \f{start\_time}* string (ISO-8601, must be in the future)
+  \item \f{end\_time}* string (ISO-8601, must be after start\_time)
+  \item \f{venue}* string
+  \item \f{location}* string (city or area, used for filtering)
+  \item \f{capacity}* integer (greater than 0)
+  \item \f{category}* enum: music, sports, workshops, food, tech (case-insensitive)
+  \item \f{image\_url} string (optional, http or https URL of the cover image)
+\end{itemize}
+
+\res
+\code{201}{Event created (status is active)}
+\begin{codebox}
+data { Event }
+\end{codebox}
+\code{400}{Input error (date in the past, end before start, capacity 0 or less, unknown category, missing field)}
+\code{401}{Unauthorized}
+\code{403}{User is not an organizer}
+
+\subsection{PUT /events/\{eventId\} -- Edit an event}
+
+\access{Organizer who owns the event}
+
+Send only the fields that change; the event keeps its ID and its RSVPs. Each field sent is checked
+with the same rules as creating an event, and the end time must still be after the start time.
+Capacity cannot be lowered below the number of confirmed RSVPs already made. \f{image\_url} can be
+set to \f{null} to remove the cover image.
+
+\textbf{PATH PARAMETERS:} \f{eventId}* string (UUID)
+
+\req
+\begin{itemize}
+  \item \f{title} string (max 120 characters)
+  \item \f{description} string
+  \item \f{start\_time} string (ISO-8601)
+  \item \f{end\_time} string (ISO-8601, must be after start\_time)
+  \item \f{venue} string
+  \item \f{location} string
+  \item \f{capacity} integer (greater than 0)
+  \item \f{category} enum: music, sports, workshops, food, tech
+  \item \f{image\_url} string or null
+\end{itemize}
+
+\res
+\code{200}{Event updated}
+\begin{codebox}
+data { Event }
+\end{codebox}
+\code{400}{Input error (including no valid fields, or capacity below the confirmed RSVP count)}
+\code{401}{Unauthorized}
+\code{403}{Not an organizer, or the event belongs to someone else}
+\code{404}{Event not found}
+\code{409}{Event is already cancelled}
+
+\subsection{PATCH /events/\{eventId\}/cancel -- Cancel an event}
+
+\access{Organizer who owns the event}
+
+The event is not deleted. Its status is changed to cancelled so the RSVP records stay in the database.
+It disappears from the feed but attendees who RSVP'd \textbf{and the organizer who owns it} can still
+see it, marked as cancelled.
+
+\textbf{PATH PARAMETERS:} \f{eventId}* string (UUID)
+
+\textbf{REQUEST:} No request body.
+
+\res
+\code{200}{Event cancelled}
+\begin{codebox}
+data { Event }   (status is "cancelled")
+\end{codebox}
+\code{400}{Invalid event ID}
+\code{401}{Unauthorized}
+\code{403}{Not an organizer, or the event belongs to someone else}
+\code{404}{Event not found}
+\code{409}{Event is already cancelled}
+
+\subsection{GET /organizer/events -- Get my events with RSVP counts}
+
+\access{Organizer}
+
+\textbf{Cancelled events are included. They appear in \f{upcoming} or \f{past} according to their start
+time, with \f{status} set to \f{cancelled}. \f{rsvp\_count} counts confirmed RSVPs only.}
+Upcoming events are soonest first; past events are most recent first.
+
+\textbf{QUERY PARAMETERS}
+\begin{itemize}
+  \item \f{status} enum: upcoming, past (leave out to get both)
+\end{itemize}
+
+\textbf{REQUEST:} No request body.
+
+\res
+\code{200}{The organizer's events}
+\begin{codebox}
+data {
+  upcoming [ Event + rsvp_count integer ]
+  past [ Event + rsvp_count integer ]
+}
+\end{codebox}
+\code{400}{Invalid status value}
+\code{401}{Unauthorized}
+\code{403}{User is not an organizer}
+
+\subsection{GET /events/\{eventId\}/attendees -- See who registered for an event}
+
+\access{Organizer who owns the event}
+
+\textbf{Lists confirmed RSVPs only}, oldest first.
+
+\textbf{PATH PARAMETERS:} \f{eventId}* string (UUID)
+
+\textbf{REQUEST:} No request body.
+
+\res
+\code{200}{List of registered attendees}
+\begin{codebox}
+data {
+  event { id, title, start_time, end_time, venue, location, capacity, status }
+  rsvp_count integer
+  attendees [{ rsvp_id string, attendee_id string, full_name string,
+      email string, rsvp_date string, status string }]
+}
+\end{codebox}
+\code{400}{Invalid event ID}
+\code{401}{Unauthorized}
+\code{403}{Not an organizer, or the event belongs to someone else}
+\code{404}{Event not found}
+
+% ---------------------------------------------------------------
+\section{RSVPs -- Attendee}
+
+The three RSVP routes on one event return the same summary, so the page can show ``14 / 50 spots
+left'' and the right button:
+
+\begin{codebox}
+RsvpSummary { event_id string, rsvp_count integer, capacity integer,
+              spots_left integer, has_rsvped boolean }
+\end{codebox}
+
+\subsection{GET /events/\{eventId\}/rsvp -- Get my RSVP status}
+
+\access{Attendee}
+
+\textbf{PATH PARAMETERS:} \f{eventId}* string (UUID)
+
+\textbf{REQUEST:} No request body.
+
+\res
+\code{200}{RSVP status for this event}
+\begin{codebox}
+data { RsvpSummary }
+\end{codebox}
+\code{400}{Invalid event ID}
+\code{401}{Unauthorized}
+\code{403}{User is not an attendee}
+\code{404}{Event not found}
+
+\subsection{POST /events/\{eventId\}/rsvp -- RSVP to an event}
+
+\access{Attendee}
+
+One click reserves the seat. \textbf{If the attendee earlier cancelled their RSVP for this event, the old
+RSVP is set back to \f{confirmed} instead of creating a new one.}
+
+\textbf{PATH PARAMETERS:} \f{eventId}* string (UUID)
+
+\textbf{REQUEST:} No request body.
+
+\res
+\code{201}{RSVP saved}
+\begin{codebox}
+data { RsvpSummary }   (has_rsvped is true)
+\end{codebox}
+\code{400}{Invalid event ID}
+\code{401}{Unauthorized}
+\code{403}{User is not an attendee}
+\code{404}{Event not found}
+\code{409}{Already RSVP'd, the event is full, or the event is cancelled or has already started}
+
+\subsection{GET /events/rsvps/mine -- Get my RSVPs}
+
+\access{Attendee}
+
+All events the attendee has \textbf{a confirmed RSVP for}, including cancelled events (check
+\f{event.status}), soonest first. \textbf{RSVPs the attendee cancelled themselves are not listed.}
+
+\textbf{REQUEST:} No request body.
+
+\res
+\code{200}{List of RSVPs}
+\begin{codebox}
+data [{ rsvp_id string, event { id, title, description, start_time, end_time,
+    venue, location, category, image_url, status, capacity } }]
+\end{codebox}
+\code{401}{Unauthorized}
+\code{403}{User is not an attendee}
+
+\subsection{DELETE /events/\{eventId\}/rsvp -- Cancel my RSVP}
+
+\access{Attendee}
+
+Only this attendee is removed from the guest list. The event itself carries on. \textbf{The RSVP record
+is kept and its status is set to \f{cancelled}, so it no longer counts toward \f{rsvp\_count} or
+\f{spots\_left}.}
+
+\textbf{PATH PARAMETERS:} \f{eventId}* string (UUID)
+
+\textbf{REQUEST:} No request body.
+
+\res
+\code{200}{RSVP cancelled}
+\begin{codebox}
+data { RsvpSummary }   (has_rsvped is false)
+\end{codebox}
+\code{400}{Invalid event ID}
+\code{401}{Unauthorized}
+\code{403}{User is not an attendee}
+\code{404}{Event not found, or no \textbf{confirmed} RSVP found for this event}
+
+% ---------------------------------------------------------------
+\section{Profile}
+
+\subsection{GET /profile -- Get my profile}
+
+\access{Any logged-in user}
+
+\textbf{REQUEST:} No request body.
+
+\res
+\code{200}{Account info and stat tiles for the user's role}
+\begin{codebox}
+data {
+  id string, email string, full_name string,
+  organization_name string or null, role string,
+  stats { upcoming_rsvps, past_attended }     (attendees)
+  stats { total_events, total_rsvps }         (organizers)
+}
+\end{codebox}
+\code{401}{Unauthorized}
+
+\subsection{PATCH /profile -- Update my name}
+
+\access{Any logged-in user}
+
+\req
+\begin{itemize}
+  \item \f{full\_name} string (max 100 characters)
+  \item \f{organization\_name} string or null (organizers only, max 120 characters)
+\end{itemize}
+
+\res
+\code{200}{Profile updated}
+\begin{codebox}
+data { full_name?, organization_name? }
+\end{codebox}
+\code{400}{Input error, or no valid fields}
+\code{401}{Unauthorized}
+\code{403}{\f{organization\_name} sent by a user who is not an organizer}
+
+\subsection{PATCH /profile/role -- Switch role}
+
+\access{Any logged-in user}
+
+Switches between attending and hosting events. The new role is written by the server to the
+account and the \f{profiles} table, so it cannot be changed from the browser directly.
+
+\req
+\begin{itemize}
+  \item \f{role}* enum: attendee, organizer
+\end{itemize}
+
+\res
+\code{200}{Role changed}
+\begin{codebox}
+data { role string }
+\end{codebox}
+\code{400}{Invalid role}
+\code{401}{Unauthorized}
+
+% ---------------------------------------------------------------
+\section{Models}
+
+\textbf{Event}
+\begin{itemize}
+  \item \f{id} string
+  \item \f{organizer\_id} string
+  \item \f{title} string
+  \item \f{description} string
+  \item \f{start\_time} string (ISO-8601)
+  \item \f{end\_time} string (ISO-8601)
+  \item \f{venue} string
+  \item \f{location} string
+  \item \f{capacity} integer
+  \item \f{category} string
+  \item \f{image\_url} string or null
+  \item \f{status} string (active / cancelled)
+  \item \f{created\_at} string (ISO-8601)
+  \item \f{rsvp\_count} integer (only in organizer responses and event details)
+\end{itemize}
+
+\textbf{RSVP}
+\begin{itemize}
+  \item \f{id} string
+  \item \f{event\_id} string
+  \item \f{attendee\_id} string
+  \item \f{status} string (confirmed / cancelled)
+  \item \f{created\_at} string (ISO-8601)
+\end{itemize}
+
+\textbf{User}
+\begin{itemize}
+  \item \f{id} string
+  \item \f{full\_name} string
+  \item \f{email} string
+  \item \f{role} string (attendee / organizer)
+  \item \f{organization\_name} string (organizers only)
+\end{itemize}
+
+% ---------------------------------------------------------------
+\section{Errors}
+
+Errors always come back in this format:
+\begin{itemize}
+  \item \f{code} number
+  \item \f{message} string
+\end{itemize}
+
+\begin{itemize}
+  \item \textbf{400} Input error (including invalid JSON and invalid IDs)
+  \item \textbf{401} Missing or invalid token
+  \item \textbf{403} Role not allowed, or event belongs to another organizer
+  \item \textbf{404} Not found
+  \item \textbf{409} Conflict (duplicate RSVP, event full, event closed, event already cancelled)
+  \item \textbf{500} Server error
+\end{itemize}
+
+Note: RSVPs and RSVP cancellations lock the event row while they run, so two people trying to
+take the last spot at the same moment cannot both get it. The database functions are in
+\f{database/rsvp\_functions.sql}.
+
+\end{document}
